@@ -15,8 +15,13 @@
  *   post meta _tbt_access_free          1 = open to everyone
  *
  * A course is a definition, not content: categories (subcategories included
- * at runtime), extra page and post IDs, and an "exclusive" flag. No lesson is
- * moved or edited. Admin text is English; customer text is Polish.
+ * at runtime), extra page and post IDs, collections (TBT Collections, 0.6.0)
+ * and an "exclusive" flag. No lesson is moved or edited. Admin text is
+ * English; customer text is Polish.
+ *
+ * Collections (0.6.0): every call into TBT Collections is guarded by
+ * taxonomy_exists( 'tbt_collection' ) / function_exists(), so the plugin
+ * keeps working when TBT Collections is inactive or older.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -115,6 +120,7 @@ function tbt_access_normalise_course( $raw ) {
 		'categories'  => $ids( $raw['categories'] ?? array() ),
 		'pages'       => $ids( $raw['pages'] ?? array() ),
 		'posts'       => $ids( $raw['posts'] ?? array() ),
+		'collections' => $ids( $raw['collections'] ?? array() ),
 		'exclusive'   => ! empty( $raw['exclusive'] ),
 	);
 }
@@ -311,6 +317,8 @@ function tbt_access_course_duration_script() {
 function tbt_access_resolver_flush() {
 	$GLOBALS['tbt_access_resolver'] = array(
 		'cat_map'  => null,
+		'col_map'  => null,
+		'via_col'  => array(),
 		'term'     => array(),
 		'post'     => array(),
 		'decision' => array(),
@@ -352,6 +360,52 @@ function tbt_access_category_map() {
 	}
 
 	return $cache['cat_map'];
+}
+
+/**
+ * Collection term ID → course keys (registry order). Empty when TBT
+ * Collections is not active.
+ *
+ * @return array<int,string[]>
+ */
+function tbt_access_collection_map() {
+	$cache = &tbt_access_resolver_cache();
+
+	if ( null === $cache['col_map'] ) {
+		$map = array();
+
+		if ( taxonomy_exists( 'tbt_collection' ) ) {
+			foreach ( tbt_access_courses() as $key => $course ) {
+				foreach ( $course['collections'] as $term_id ) {
+					$map[ $term_id ][] = $key;
+				}
+			}
+		}
+
+		$cache['col_map'] = $map;
+	}
+
+	return $cache['col_map'];
+}
+
+/**
+ * Course keys a post reaches through its collection(s), never throws.
+ * Filled by the resolver; used to name the collection in reasons.
+ *
+ * @param int    $post_id Post ID.
+ * @param string $key     Course key.
+ * @return bool
+ */
+function tbt_access_course_via_collection( $post_id, $key ) {
+	$cache = &tbt_access_resolver_cache();
+
+	try {
+		tbt_access_resolve_post_courses( (int) $post_id );
+	} catch ( \Throwable $e ) {
+		return false;
+	}
+
+	return ! empty( $cache['via_col'][ (int) $post_id ][ $key ] );
 }
 
 /**
@@ -419,6 +473,26 @@ function tbt_access_resolve_post_courses( $post_id ) {
 				if ( $term instanceof WP_Term ) {
 					foreach ( tbt_access_term_courses( $term->term_id ) as $key ) {
 						$found[ $key ] = true;
+					}
+				}
+			}
+		}
+
+		// 0.6.0: courses that contain the post's collection.
+		$col_map = tbt_access_collection_map();
+
+		if ( $col_map && $post_type && is_object_in_taxonomy( $post_type, 'tbt_collection' ) ) {
+			$terms = get_the_terms( $post_id, 'tbt_collection' );
+
+			if ( is_wp_error( $terms ) ) {
+				throw new \RuntimeException( 'collections of post ' . $post_id . ': ' . $terms->get_error_message() );
+			}
+
+			foreach ( (array) $terms as $term ) {
+				if ( $term instanceof WP_Term && isset( $col_map[ $term->term_id ] ) ) {
+					foreach ( $col_map[ $term->term_id ] as $key ) {
+						$found[ $key ]                         = true;
+						$cache['via_col'][ $post_id ][ $key ] = true;
 					}
 				}
 			}
@@ -656,8 +730,81 @@ function tbt_access_offer_for( int $post_id ): array {
 }
 
 /**
- * Where a course starts: its first category page, else its first extra page
- * or post. Empty when nothing resolves.
+ * The course's collections that exist (TBT Collections active), in the
+ * course's stored order.
+ *
+ * @param string $key Course key.
+ * @return int[]
+ */
+function tbt_access_course_collections( $key ) {
+	$course = tbt_access_course( $key );
+
+	if ( ! $course || ! $course['collections'] || ! taxonomy_exists( 'tbt_collection' ) || ! function_exists( 'tbtcol_lessons' ) ) {
+		return array();
+	}
+
+	$out = array();
+
+	foreach ( $course['collections'] as $term_id ) {
+		$term = get_term( (int) $term_id, 'tbt_collection' );
+
+		if ( $term instanceof WP_Term ) {
+			$out[] = (int) $term->term_id;
+		}
+	}
+
+	return $out;
+}
+
+/**
+ * Whether a course contains at least one (existing) collection.
+ *
+ * @param string $key Course key.
+ * @return bool
+ */
+function tbt_access_is_collection_course( $key ) {
+	return (bool) tbt_access_course_collections( $key );
+}
+
+/**
+ * The lessons of a course's collections in collection order (each
+ * collection in its tbtcol_order, collections in the course's order),
+ * without duplicates. Empty for category courses.
+ *
+ * @param string $key    Course key.
+ * @param string $status Post status ('publish' or 'any').
+ * @return int[]
+ */
+function tbt_access_course_lessons( $key, $status = 'publish' ) {
+	$ids = array();
+
+	foreach ( tbt_access_course_collections( $key ) as $term_id ) {
+		foreach ( (array) tbtcol_lessons( (int) $term_id, $status ) as $id ) {
+			$ids[ (int) $id ] = true;
+		}
+	}
+
+	return array_keys( $ids );
+}
+
+/**
+ * The course that contains a collection (one collection = one course), or
+ * null. Registry order wins if the data ever holds two.
+ *
+ * @param int $term_id Collection term ID.
+ * @return string|null
+ */
+function tbt_access_collection_course( $term_id ) {
+	$map = tbt_access_collection_map();
+
+	return isset( $map[ (int) $term_id ][0] ) ? $map[ (int) $term_id ][0] : null;
+}
+
+/**
+ * Course home (0.6.0): for a collection course with a published product,
+ * the product page. Otherwise its first category page, else its first
+ * extra page or post, else (collection course without a product) its first
+ * lesson. Empty when nothing resolves.
  *
  * @param string $key Course key.
  * @return string
@@ -667,6 +814,18 @@ function tbt_access_course_url( $key ) {
 
 	if ( ! $course ) {
 		return '';
+	}
+
+	if ( tbt_access_is_collection_course( $key ) ) {
+		$product_id = tbt_access_course_product( $key );
+
+		if ( $product_id ) {
+			$url = get_permalink( $product_id );
+
+			if ( is_string( $url ) && '' !== $url ) {
+				return $url;
+			}
+		}
 	}
 
 	foreach ( $course['categories'] as $cat_id ) {
@@ -683,7 +842,30 @@ function tbt_access_course_url( $key ) {
 		}
 	}
 
-	return '';
+	$lessons = tbt_access_course_lessons( $key );
+
+	return $lessons ? (string) get_permalink( $lessons[0] ) : '';
+}
+
+/**
+ * Course start (0.6.0): a collection course's first published lesson in
+ * the collection order; otherwise the same as tbt_access_course_url().
+ *
+ * @param string $key Course key.
+ * @return string
+ */
+function tbt_access_course_start_url( $key ) {
+	$lessons = tbt_access_course_lessons( $key );
+
+	if ( $lessons ) {
+		$url = get_permalink( $lessons[0] );
+
+		if ( is_string( $url ) && '' !== $url ) {
+			return $url;
+		}
+	}
+
+	return tbt_access_course_url( $key );
 }
 
 /**
@@ -935,14 +1117,14 @@ function tbt_access_courses_list_view() {
 	<hr class="wp-header-end">
 	<?php tbt_access_courses_notice(); ?>
 
-	<p><?php esc_html_e( 'A course is a definition: categories (with all their subcategories, now and later), extra pages and posts. A lesson in an exclusive course opens only with that course\'s grant. Any other lesson opens with a grant for any course it belongs to. Free lessons and editors always open.', 'tbt-access' ); ?></p>
+	<p><?php esc_html_e( 'A course is a definition: categories (with all their subcategories, now and later), collections, extra pages and posts. A lesson in an exclusive course opens only with that course\'s grant. Any other lesson opens with a grant for any course it belongs to. Free lessons and editors always open.', 'tbt-access' ); ?></p>
 
 	<table class="widefat striped">
 		<thead>
 			<tr>
 				<th><?php esc_html_e( 'Name', 'tbt-access' ); ?></th>
 				<th><?php esc_html_e( 'Key', 'tbt-access' ); ?></th>
-				<th><?php esc_html_e( 'Categories', 'tbt-access' ); ?></th>
+				<th><?php esc_html_e( 'Categories / collections', 'tbt-access' ); ?></th>
 				<th><?php esc_html_e( 'Extra items', 'tbt-access' ); ?></th>
 				<th class="column-exclusive"><?php esc_html_e( 'Exclusive', 'tbt-access' ); ?></th>
 				<th><?php esc_html_e( 'Product', 'tbt-access' ); ?></th>
@@ -972,7 +1154,10 @@ function tbt_access_courses_list_view() {
 				<td><strong><a href="<?php echo esc_url( tbt_access_courses_screen_url( array( 'view' => 'edit', 'key' => $key ) ) ); ?>"><?php echo esc_html( $course['name'] ); ?></a></strong></td>
 				<td><code><?php echo esc_html( $key ); ?></code></td>
 				<td>
-					<?php echo esc_html( $names ? implode( ', ', $names ) : '—' ); ?>
+					<?php echo esc_html( $names ? implode( ', ', $names ) : ( $course['collections'] ? '' : '—' ) ); ?>
+					<?php foreach ( tbt_access_collection_labels( $course['collections'] ) as $label ) : ?>
+						<?php echo $names ? '<br>' : ''; ?><?php echo esc_html( $label ); ?>
+					<?php endforeach; ?>
 					<?php if ( $course['categories'] ) : ?>
 						<br><span class="description">
 						<?php
@@ -1073,6 +1258,7 @@ function tbt_access_courses_edit_view( $is_new ) {
 			'categories'  => array(),
 			'pages'       => array(),
 			'posts'       => array(),
+			'collections' => array(),
 			'exclusive'   => false,
 		)
 	);
@@ -1130,6 +1316,12 @@ function tbt_access_courses_edit_view( $is_new ) {
 				</td>
 			</tr>
 			<tr>
+				<th scope="row"><?php esc_html_e( 'Collections', 'tbt-access' ); ?></th>
+				<td>
+					<?php tbt_access_collections_field( (array) $values['collections'], $is_new ? '' : $course['key'] ); ?>
+				</td>
+			</tr>
+			<tr>
 				<th scope="row"><label for="tbt_course_pages"><?php esc_html_e( 'Extra page IDs', 'tbt-access' ); ?></label></th>
 				<td><input type="text" class="large-text code" id="tbt_course_pages" name="pages" value="<?php echo esc_attr( implode( ', ', (array) $values['pages'] ) ); ?>"></td>
 			</tr>
@@ -1171,6 +1363,7 @@ function tbt_access_course_save() {
 	$pages    = tbt_access_parse_id_list( isset( $_POST['pages'] ) ? wp_unslash( $_POST['pages'] ) : '' );
 	$posts    = tbt_access_parse_id_list( isset( $_POST['posts'] ) ? wp_unslash( $_POST['posts'] ) : '' );
 	$excl     = ! empty( $_POST['exclusive'] );
+	$cols     = isset( $_POST['tbt_collections'] ) ? array_values( array_unique( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['tbt_collections'] ) ) ) ) ) : array();
 	// phpcs:enable
 
 	$courses  = tbt_access_courses();
@@ -1208,6 +1401,29 @@ function tbt_access_course_save() {
 		}
 	}
 
+	if ( ! taxonomy_exists( 'tbt_collection' ) ) {
+		// TBT Collections inactive: keep the stored value untouched.
+		$cols = $is_new ? array() : $courses[ $original ]['collections'];
+	} else {
+		foreach ( $cols as $term_id ) {
+			$term = get_term( (int) $term_id, 'tbt_collection' );
+
+			if ( ! $term instanceof WP_Term ) {
+				/* translators: %d: ID. */
+				$problems[] = sprintf( __( 'Collection %d does not exist.', 'tbt-access' ), $term_id );
+				continue;
+			}
+
+			// One collection = one course.
+			foreach ( $courses as $other_key => $other ) {
+				if ( $other_key !== $key && in_array( (int) $term_id, $other['collections'], true ) ) {
+					/* translators: 1: collection name, 2: course name. */
+					$problems[] = sprintf( __( 'The collection "%1$s" is already in the course "%2$s". A collection can be in one course only.', 'tbt-access' ), $term->name, $other['name'] );
+				}
+			}
+		}
+	}
+
 	foreach ( $pages as $id ) {
 		if ( 'page' !== get_post_type( $id ) ) {
 			/* translators: %d: ID. */
@@ -1230,6 +1446,7 @@ function tbt_access_course_save() {
 		'categories'  => $cats,
 		'pages'       => $pages,
 		'posts'       => $posts,
+		'collections' => $cols,
 		'exclusive'   => $excl,
 	);
 
@@ -1414,19 +1631,27 @@ function tbt_access_normalise_check_url( $text ) {
 }
 
 /**
- * Human reason for a decision (admin English).
+ * Human reason for a decision (admin English). With the post ID, a course
+ * reached through the post's collection is marked "(collection)".
  *
  * @param array $decision Output of tbt_access_decision().
+ * @param int   $post_id  Post the decision is for (optional).
  * @return string
  */
-function tbt_access_decision_reason( array $decision ) {
-	$names = static function ( $keys ) {
+function tbt_access_decision_reason( array $decision, $post_id = 0 ) {
+	$names = static function ( $keys ) use ( $post_id ) {
 		return implode(
 			', ',
 			array_map(
-				static function ( $key ) {
+				static function ( $key ) use ( $post_id ) {
 					$course = tbt_access_course( $key );
-					return $course ? $course['name'] . ' [' . $key . ']' : $key;
+					$name   = $course ? $course['name'] . ' [' . $key . ']' : $key;
+
+					if ( $post_id && tbt_access_course_via_collection( $post_id, $key ) ) {
+						$name .= ' ' . __( '(collection)', 'tbt-access' );
+					}
+
+					return $name;
 				},
 				(array) $keys
 			)
@@ -1522,7 +1747,7 @@ function tbt_access_access_check_box() {
 					(int) $post_id,
 					$decision['open'] ? 'tbt-access-open' : 'tbt-access-locked',
 					$decision['open'] ? esc_html__( 'Open', 'tbt-access' ) : esc_html__( 'Locked', 'tbt-access' ),
-					esc_html( tbt_access_decision_reason( $decision ) )
+					esc_html( tbt_access_decision_reason( $decision, $post_id ) )
 				);
 
 				if ( ! tbt_access_enforcing() && ! $decision['open'] ) {
@@ -1744,4 +1969,173 @@ function tbt_access_users_bulk_notice() {
 		: sprintf( __( 'TBT Access: %1$s removed from %2$d users.', 'tbt-access' ), $name, $count );
 
 	echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $text ) . '</p></div>';
+}
+
+/* -------------------------------------------------------------------------
+ * 0.6.0 — Collections (TBT Collections) in courses
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Published lessons of one collection (0 when TBT Collections is off).
+ *
+ * @param int $term_id Collection term ID.
+ * @return int
+ */
+function tbt_access_collection_lesson_count( $term_id ) {
+	return function_exists( 'tbtcol_lessons' ) ? count( (array) tbtcol_lessons( (int) $term_id, 'publish' ) ) : 0;
+}
+
+/**
+ * "Name (N published lessons)" per collection, for the admin list.
+ *
+ * @param int[] $ids Collection term IDs.
+ * @return string[]
+ */
+function tbt_access_collection_labels( array $ids ) {
+	$out = array();
+
+	foreach ( $ids as $term_id ) {
+		$term = taxonomy_exists( 'tbt_collection' ) ? get_term( (int) $term_id, 'tbt_collection' ) : null;
+
+		if ( $term instanceof WP_Term ) {
+			/* translators: 1: collection name, 2: number of lessons. */
+			$out[] = sprintf( __( 'Collection: %1$s (%2$d published lessons)', 'tbt-access' ), $term->name, tbt_access_collection_lesson_count( $term->term_id ) );
+		} else {
+			/* translators: %d: term ID. */
+			$out[] = sprintf( __( 'Collection %d (not available)', 'tbt-access' ), (int) $term_id );
+		}
+	}
+
+	return $out;
+}
+
+/**
+ * The Collections row of the course form: a checkbox per collection with
+ * its published lesson count, and which other course already uses it.
+ *
+ * @param int[]  $selected    Ticked collection IDs.
+ * @param string $current_key The course being edited ('' for a new one).
+ * @return void
+ */
+function tbt_access_collections_field( array $selected, $current_key ) {
+	if ( ! taxonomy_exists( 'tbt_collection' ) ) {
+		echo '<p>' . esc_html__( 'TBT Collections is not active.', 'tbt-access' ) . '</p>';
+
+		if ( $selected ) {
+			echo '<p class="description">' . esc_html( implode( ', ', tbt_access_collection_labels( $selected ) ) ) . ' — ' . esc_html__( 'kept as stored.', 'tbt-access' ) . '</p>';
+		}
+
+		return;
+	}
+
+	$terms = get_terms(
+		array(
+			'taxonomy'   => 'tbt_collection',
+			'hide_empty' => false,
+			'orderby'    => 'name',
+		)
+	);
+
+	if ( ! is_array( $terms ) || ! $terms ) {
+		echo '<p class="description">' . esc_html__( 'No collections yet. Add one under Posts → Collections.', 'tbt-access' ) . '</p>';
+		return;
+	}
+
+	$selected = array_map( 'intval', $selected );
+
+	echo '<div class="tbt-access-cats"><ul>';
+
+	foreach ( $terms as $term ) {
+		$used_by = tbt_access_collection_course( $term->term_id );
+		$note    = '';
+
+		if ( $used_by && $used_by !== $current_key ) {
+			$other = tbt_access_course( $used_by );
+			/* translators: %s: course name. */
+			$note = ' — ' . sprintf( __( 'in course "%s"', 'tbt-access' ), $other ? $other['name'] : $used_by );
+		}
+
+		printf(
+			'<li><label><input type="checkbox" name="tbt_collections[]" value="%1$d" %2$s> %3$s <span class="description">(%4$s)%5$s</span></label></li>',
+			(int) $term->term_id,
+			checked( in_array( (int) $term->term_id, $selected, true ), true, false ),
+			esc_html( $term->name ),
+			esc_html(
+				sprintf(
+					/* translators: %d: number of lessons. */
+					_n( '%d published lesson', '%d published lessons', tbt_access_collection_lesson_count( $term->term_id ), 'tbt-access' ),
+					tbt_access_collection_lesson_count( $term->term_id )
+				)
+			),
+			esc_html( $note )
+		);
+	}
+
+	echo '</ul></div>';
+	echo '<p class="description">' . esc_html__( 'Lessons in a ticked collection belong to this course. One collection can be in one course only; the course page lists the lessons in the collection\'s order.', 'tbt-access' ) . '</p>';
+}
+
+add_filter( 'tbtcol_course_column', 'tbt_access_collection_course_cell', 10, 2 );
+
+/**
+ * TBT Collections' list: the course that contains the collection, linked
+ * to its edit screen ('' → "—").
+ *
+ * @param string $html    Cell HTML.
+ * @param int    $term_id Collection term ID.
+ * @return string
+ */
+function tbt_access_collection_course_cell( $html, $term_id ) {
+	$key = tbt_access_collection_course( (int) $term_id );
+	$course = $key ? tbt_access_course( $key ) : null;
+
+	if ( ! $course ) {
+		return '';
+	}
+
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return esc_html( $course['name'] );
+	}
+
+	return '<a href="' . esc_url(
+		tbt_access_courses_screen_url(
+			array(
+				'view' => 'edit',
+				'key'  => $key,
+			)
+		)
+	) . '">' . esc_html( $course['name'] ) . '</a>';
+}
+
+add_action( 'template_redirect', 'tbt_access_collection_redirect', 5 );
+
+/**
+ * /collection/<slug>/ → the course's product page, when the collection is in
+ * a course with a published product. Editors still see the archive.
+ *
+ * @return void
+ */
+function tbt_access_collection_redirect() {
+	try {
+		if ( ! taxonomy_exists( 'tbt_collection' ) || ! is_tax( 'tbt_collection' ) || current_user_can( 'edit_others_posts' ) ) {
+			return;
+		}
+
+		$term = get_queried_object();
+
+		if ( ! $term instanceof WP_Term ) {
+			return;
+		}
+
+		$key        = tbt_access_collection_course( $term->term_id );
+		$product_id = $key ? tbt_access_course_product( $key ) : null;
+		$url        = $product_id ? get_permalink( $product_id ) : '';
+
+		if ( is_string( $url ) && '' !== $url ) {
+			wp_safe_redirect( $url, 302 );
+			exit;
+		}
+	} catch ( \Throwable $e ) {
+		tbt_access_log( 'collection redirect failed: ' . $e->getMessage() );
+	}
 }

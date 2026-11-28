@@ -246,6 +246,28 @@ function tbt_shop_text( $key = null ) {
 			'owned_button'      => 'Przejdź do kursu',
 			'owned_cart'        => 'Masz już kurs „%s” – znajdziesz go w „Moje konto”.',
 			'add_to_cart'       => 'Dodaj do koszyka',
+			// 0.6.0 — collection courses: buy card, owner card, "Program kursu".
+			'fact_free'         => '%s możesz wypróbować za darmo',
+			'see_program'       => 'Zobacz program kursu',
+			'try_free'          => 'Wypróbuj darmową lekcję',
+			'own_badge'         => 'Masz ten kurs',
+			'own_line'          => 'Ten kurs jest na Twoim koncie.',
+			'own_all_one'       => 'Lekcja jest otwarta.',
+			'own_all_few'       => 'Wszystkie %d lekcje są otwarte.',
+			'own_all_many'      => 'Wszystkie %d lekcji jest otwartych.',
+			'own_where'         => 'Kurs znajdziesz też w „Moje konto → Twoje kursy”.',
+			'own_start'         => 'Zacznij od lekcji 1',
+			'own_account'       => 'Moje konto',
+			'prog_title'        => 'Program kursu',
+			'prog_level'        => 'poziom %s',
+			'prog_free'         => '%d za darmo',
+			'prog_open'         => 'Otwórz →',
+			'prog_free_pill'    => 'Za darmo',
+			'prog_locked'       => 'W kursie',
+			'prog_locked_label' => 'Lekcja w kursie (zablokowana)',
+			'prog_more'         => 'Pokaż wszystkie %s',
+			'prog_less'         => 'Pokaż mniej',
+			'prog_close_line'   => '%s · dostęp bez limitu czasu',
 			'try_lesson'        => 'Chcesz najpierw zobaczyć, jak wygląda lekcja? <a>Wypróbuj darmową lekcję</a>.',
 			'cart_title'        => 'Koszyk',
 			'cart_line'         => 'Sprawdź zamówienie i przejdź do płatności.',
@@ -747,7 +769,8 @@ function tbt_shop_duration_text( $duration ) {
 
 /**
  * Published lessons a course covers: posts in its categories (subcategories
- * included) plus its extra posts. Cached for an hour.
+ * included), its extra posts and its collections' lessons. Cached for an
+ * hour.
  *
  * @param string $key Course key.
  * @return int
@@ -759,7 +782,16 @@ function tbt_shop_lesson_count( $key ) {
 		return 0;
 	}
 
-	$cache_key = 'tbt_shop_lessons_' . md5( $key . '|' . wp_json_encode( array( $course['categories'], $course['posts'] ) ) );
+	// 0.6.0: collections and their order (which changes whenever a lesson
+	// joins or leaves) are part of the key.
+	$collections = tbt_access_course_collections( $key );
+	$orders      = array();
+
+	foreach ( $collections as $term_id ) {
+		$orders[] = get_term_meta( $term_id, 'tbtcol_order', true );
+	}
+
+	$cache_key = 'tbt_shop_lessons_' . md5( $key . '|' . wp_json_encode( array( $course['categories'], $course['posts'], $collections, $orders ) ) );
 	$cached    = get_transient( $cache_key );
 
 	if ( false !== $cached ) {
@@ -795,7 +827,8 @@ function tbt_shop_lesson_count( $key ) {
 		}
 	}
 
-	$count = count( array_unique( array_map( 'intval', (array) $ids ) ) );
+	$ids   = array_merge( (array) $ids, tbt_access_course_lessons( $key ) );
+	$count = count( array_unique( array_map( 'intval', $ids ) ) );
 	set_transient( $cache_key, $count, HOUR_IN_SECONDS );
 
 	return $count;
@@ -894,6 +927,7 @@ function tbt_shop_icon( $name, $size = 20 ) {
 		'info'  => '<circle cx="12" cy="12" r="10"/><path d="M12 11v5.5"/><path d="M12 7.5h.01"/>',
 		'alert' => '<circle cx="12" cy="12" r="10"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/>',
 		'tick'  => '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+		'lock'  => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 	);
 
 	if ( ! isset( $paths[ $name ] ) ) {
@@ -1206,6 +1240,7 @@ function tbt_shop_setup_hooks() {
 		remove_action( 'woocommerce_after_single_product_summary', 'woocommerce_upsell_display', 15 );
 		remove_action( 'woocommerce_after_single_product_summary', 'woocommerce_output_related_products', 20 );
 		add_action( 'woocommerce_after_single_product_summary', 'tbt_shop_product_description', 10 );
+		add_action( 'woocommerce_after_single_product_summary', 'tbt_shop_program', 15 );
 		remove_action( 'woocommerce_before_single_product_summary', 'woocommerce_show_product_sale_flash', 10 );
 
 		add_filter( 'woocommerce_product_single_add_to_cart_text', 'tbt_shop_add_to_cart_text' );
@@ -1349,7 +1384,7 @@ function tbt_shop_product_top() {
 			'download' => tbt_shop_text( 'eyebrow_download' ),
 		);
 		$line    = array(
-			'course'   => tbt_shop_text( 'course_line' ),
+			'course'   => tbt_shop_is_course_owner( $kind ) && tbt_shop_program_lessons( $kind ) ? tbt_shop_text( 'own_line' ) : tbt_shop_text( 'course_line' ),
 			'pass'     => tbt_shop_duration_text( $kind['duration'] ),
 			'download' => tbt_shop_text( 'download_line' ),
 		);
@@ -1383,6 +1418,14 @@ function tbt_shop_buy_card() {
 		$kind    = tbt_shop_product_kind( $product );
 		$user_id = get_current_user_id();
 		$owned   = 'course' === $kind['type'] && $user_id && tbt_access_has_grant( $user_id, $kind['key'] );
+		$program = tbt_shop_program_lessons( $kind );
+
+		// 0.6.0: collection course, owner (grant or editor) → "Masz ten kurs".
+		if ( $program && tbt_shop_is_course_owner( $kind ) ) {
+			tbt_shop_owner_card( $product, $program );
+			return;
+		}
+
 		$kickers = array(
 			'course'   => 'kicker_course',
 			'pass'     => 'kicker_pass',
@@ -1399,7 +1442,10 @@ function tbt_shop_buy_card() {
 			}
 
 			$facts[] = tbt_shop_text( 'fact_lifetime' );
-			$facts[] = tbt_shop_text( 'fact_where' );
+			$free    = $program ? count( tbt_shop_free_lessons( $program ) ) : 0;
+			$facts[] = $free > 0
+				? sprintf( tbt_shop_text( 'fact_free' ), $free . ' ' . tbt_shop_plural( $free, 'lekcję', 'lekcje', 'lekcji' ) )
+				: tbt_shop_text( 'fact_where' );
 		} elseif ( 'pass' === $kind['type'] ) {
 			$duration = tbt_shop_duration_text( $kind['duration'] );
 
@@ -1433,7 +1479,7 @@ function tbt_shop_buy_card() {
 				<div class="tbt-shop-owned">
 					<?php
 					echo tbt_shop_notice( 'success', '<strong>' . esc_html( tbt_shop_text( 'owned_title' ) ) . '</strong><br>' . esc_html( tbt_shop_text( 'owned_text' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts.
-					$course_url = tbt_access_course_url( $kind['key'] );
+					$course_url = tbt_access_course_start_url( $kind['key'] );
 					if ( '' !== $course_url ) :
 						?>
 						<a class="tbt-shop-btn" href="<?php echo esc_url( $course_url ); ?>"><?php echo esc_html( tbt_shop_text( 'owned_button' ) ); ?></a>
@@ -1447,7 +1493,9 @@ function tbt_shop_buy_card() {
 			<?php endif; ?>
 		</article>
 		<?php
-		if ( 'course' === $kind['type'] && ! $owned ) {
+		if ( $program && ! $owned ) {
+			tbt_shop_program_links( $program );
+		} elseif ( 'course' === $kind['type'] && ! $owned ) {
 			$try = tbt_shop_try_url();
 
 			if ( '' !== $try ) {
@@ -1478,6 +1526,300 @@ function tbt_shop_product_description() {
 	}
 
 	echo '<div class="tbt-shop-desc">' . apply_filters( 'the_content', $content ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content output.
+}
+
+/* -------------------------------------------------------------------------
+ * 0.6.0 — Collection courses: "Program kursu", owner card, buy-card links
+ * ---------------------------------------------------------------------- */
+
+/**
+ * A lesson's CEFR level, by TBT Search Table's rule (implemented here so it
+ * does not depend on that plugin): the first post tag named "CEF A1" …
+ * "CEF C2" (any case and spacing), else post meta _tbtlb_level when it holds
+ * one valid level. '' when there is none.
+ *
+ * @param int $post_id Lesson ID.
+ * @return string A1|A2|B1|B2|C1|C2 or ''.
+ */
+function tbt_shop_cef_level( $post_id ) {
+	$tags = get_the_terms( (int) $post_id, 'post_tag' );
+
+	if ( is_array( $tags ) ) {
+		foreach ( $tags as $tag ) {
+			if ( $tag instanceof WP_Term && preg_match( '/^\s*cef\s*(a1|a2|b1|b2|c1|c2)\s*$/i', $tag->name, $m ) ) {
+				return strtoupper( $m[1] );
+			}
+		}
+	}
+
+	$meta = strtoupper( trim( (string) get_post_meta( (int) $post_id, '_tbtlb_level', true ) ) );
+
+	return in_array( $meta, array( 'A1', 'A2', 'B1', 'B2', 'C1', 'C2' ), true ) ? $meta : '';
+}
+
+/**
+ * "poziom B1–C1" range from some levels ('' when none, "poziom B1" when one).
+ *
+ * @param string[] $levels Levels ('' ignored).
+ * @return string
+ */
+function tbt_shop_level_range( array $levels ) {
+	$order  = array( 'A1', 'A2', 'B1', 'B2', 'C1', 'C2' );
+	$found  = array_values( array_intersect( $order, array_unique( array_filter( $levels ) ) ) );
+
+	if ( ! $found ) {
+		return '';
+	}
+
+	$first = $found[0];
+	$last  = $found[ count( $found ) - 1 ];
+
+	return sprintf( tbt_shop_text( 'prog_level' ), $first === $last ? $first : $first . '–' . $last );
+}
+
+/**
+ * Published lessons of a collection course in program order; [] for any
+ * other product (category courses, passes, downloads).
+ *
+ * @param array $kind tbt_shop_product_kind().
+ * @return int[]
+ */
+function tbt_shop_program_lessons( $kind ) {
+	static $cache = array();
+
+	if ( 'course' !== ( $kind['type'] ?? '' ) || '' === ( $kind['key'] ?? '' ) ) {
+		return array();
+	}
+
+	if ( ! isset( $cache[ $kind['key'] ] ) ) {
+		$cache[ $kind['key'] ] = tbt_access_course_lessons( $kind['key'], 'publish' );
+	}
+
+	return $cache[ $kind['key'] ];
+}
+
+/**
+ * Whether the visitor sees the owner view: holds the course's grant, or is
+ * an editor (edit_others_posts).
+ *
+ * @param array $kind tbt_shop_product_kind().
+ * @return bool
+ */
+function tbt_shop_is_course_owner( $kind ) {
+	if ( 'course' !== ( $kind['type'] ?? '' ) ) {
+		return false;
+	}
+
+	$user_id = get_current_user_id();
+
+	return $user_id > 0 && ( user_can( $user_id, 'edit_others_posts' ) || tbt_access_has_grant( $user_id, $kind['key'] ) );
+}
+
+/**
+ * The free-flagged lessons among some, same order.
+ *
+ * @param int[] $ids Lesson IDs.
+ * @return int[]
+ */
+function tbt_shop_free_lessons( array $ids ) {
+	return array_values( array_filter( $ids, 'tbt_access_is_free' ) );
+}
+
+/**
+ * "{N} lekcja/lekcje/lekcji".
+ *
+ * @param int $n Number.
+ * @return string
+ */
+function tbt_shop_lessons_text( $n ) {
+	return (int) $n . ' ' . tbt_shop_plural( (int) $n, 'lekcja', 'lekcje', 'lekcji' );
+}
+
+/**
+ * Under the buy card: "Zobacz program kursu · Wypróbuj darmową lekcję".
+ * The free lesson is the first free one in the collection order, else
+ * today's 947 rule; without either only the program link shows.
+ *
+ * @param int[] $program Program lesson IDs.
+ * @return void
+ */
+function tbt_shop_program_links( array $program ) {
+	$free = tbt_shop_free_lessons( $program );
+	$try  = $free ? (string) get_permalink( $free[0] ) : tbt_shop_try_url();
+
+	$links = array( '<a href="#program">' . esc_html( tbt_shop_text( 'see_program' ) ) . '</a>' );
+
+	if ( '' !== $try ) {
+		$links[] = '<a href="' . esc_url( $try ) . '">' . esc_html( tbt_shop_text( 'try_free' ) ) . '</a>';
+	}
+
+	echo '<p class="tbt-shop-try tbt-shop-try--program">' . implode( ' · ', $links ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+}
+
+/**
+ * The owner's card ("Masz ten kurs") in place of the buy card.
+ *
+ * @param WC_Product $product Product.
+ * @param int[]      $program Program lesson IDs.
+ * @return void
+ */
+function tbt_shop_owner_card( $product, array $program ) {
+	$kind  = tbt_shop_product_kind( $product );
+	$n     = count( $program );
+	$all   = 1 === $n
+		? tbt_shop_text( 'own_all_one' )
+		: sprintf( tbt_shop_plural( $n, '', tbt_shop_text( 'own_all_few' ), tbt_shop_text( 'own_all_many' ) ), $n );
+	$start = tbt_access_course_start_url( $kind['key'] );
+	$acct  = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : '';
+	?>
+	<article class="tbt-shop-card tbt-shop-card--own tbt-shop-buy">
+		<p class="tbt-shop-own-badge"><?php echo tbt_shop_icon( 'check', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?><?php echo esc_html( tbt_shop_text( 'own_badge' ) ); ?></p>
+		<h2 class="tbt-shop-h2"><?php echo esc_html( $product->get_name() ); ?></h2>
+		<p><?php echo esc_html( $all . ' ' . tbt_shop_text( 'own_where' ) ); ?></p>
+		<div class="tbt-shop-own-actions">
+			<?php if ( '' !== $start ) : ?>
+				<a class="tbt-shop-btn tbt-shop-btn--ok" href="<?php echo esc_url( $start ); ?>"><?php echo esc_html( tbt_shop_text( 'own_start' ) ); ?></a>
+			<?php endif; ?>
+			<?php if ( '' !== $acct ) : ?>
+				<a class="tbt-shop-btn tbt-shop-btn--ghost" href="<?php echo esc_url( $acct ); ?>"><?php echo esc_html( tbt_shop_text( 'own_account' ) ); ?></a>
+			<?php endif; ?>
+		</div>
+	</article>
+	<?php
+}
+
+/**
+ * "Program kursu": spans both columns under the description. Only for a
+ * collection course with at least one published lesson.
+ *
+ * All rows are in the HTML; rows 11+ carry `hidden`. JS toggles them; with
+ * JS off a <noscript> style shows every row and hides the button.
+ *
+ * @return void
+ */
+function tbt_shop_program() {
+	global $product;
+
+	if ( ! $product instanceof WC_Product ) {
+		return;
+	}
+
+	try {
+		$kind    = tbt_shop_product_kind( $product );
+		$program = tbt_shop_program_lessons( $kind );
+
+		if ( ! $program ) {
+			return;
+		}
+
+		$owner  = tbt_shop_is_course_owner( $kind );
+		$n      = count( $program );
+		$free   = $owner ? array() : array_flip( tbt_shop_free_lessons( $program ) );
+		$levels = array();
+
+		foreach ( $program as $id ) {
+			$levels[ $id ] = tbt_shop_cef_level( $id );
+		}
+
+		$meta = array( '<b>' . esc_html( tbt_shop_lessons_text( $n ) ) . '</b>' );
+		$lvl  = tbt_shop_level_range( $levels );
+
+		if ( '' !== $lvl ) {
+			$meta[] = esc_html( $lvl );
+		}
+
+		if ( ! $owner && $free ) {
+			$meta[] = '<b>' . esc_html( sprintf( tbt_shop_text( 'prog_free' ), count( $free ) ) ) . '</b>';
+		}
+
+		$limit = 10;
+		$lock  = tbt_shop_icon( 'lock', 16 );
+		?>
+		<section class="tbt-prog" id="program" aria-labelledby="tbt-prog-title">
+			<div class="tbt-prog__head">
+				<h2 class="tbt-shop-h2 tbt-prog__title" id="tbt-prog-title"><?php echo esc_html( tbt_shop_text( 'prog_title' ) ); ?></h2>
+				<p class="tbt-prog__meta"><?php echo implode( ' · ', $meta ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?></p>
+			</div>
+			<ol class="tbt-prog__list" id="tbt-prog-list">
+				<?php
+				foreach ( $program as $i => $id ) :
+					$url    = (string) get_permalink( $id );
+					$title  = get_the_title( $id );
+					$open   = $owner || isset( $free[ $id ] );
+					$extra  = $i >= $limit;
+					$number = str_pad( (string) ( $i + 1 ), 2, '0', STR_PAD_LEFT );
+					?>
+					<li class="tbt-prog__row<?php echo $extra ? ' is-more' : ''; ?>"<?php echo $extra ? ' hidden' : ''; ?>>
+						<span class="tbt-prog__num"><?php echo esc_html( $number ); ?></span>
+						<?php if ( $open ) : ?>
+							<a class="tbt-prog__title" href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $title ); ?></a>
+						<?php else : ?>
+							<span class="tbt-prog__title"><?php echo esc_html( $title ); ?></span>
+						<?php endif; ?>
+						<?php if ( '' !== $levels[ $id ] ) : ?>
+							<span class="tbt-prog__lvl"><?php echo esc_html( $levels[ $id ] ); ?></span>
+						<?php else : ?>
+							<span class="tbt-prog__lvl tbt-prog__lvl--none" aria-hidden="true"></span>
+						<?php endif; ?>
+						<?php if ( $owner ) : ?>
+							<span class="tbt-prog__state tbt-prog__state--open"><a href="<?php echo esc_url( $url ); ?>" tabindex="-1" aria-hidden="true"><?php echo esc_html( tbt_shop_text( 'prog_open' ) ); ?></a></span>
+						<?php elseif ( $open ) : ?>
+							<span class="tbt-prog__state tbt-prog__state--free"><span class="tbt-prog__pill"><?php echo esc_html( tbt_shop_text( 'prog_free_pill' ) ); ?></span><a class="tbt-prog__txt" href="<?php echo esc_url( $url ); ?>" tabindex="-1" aria-hidden="true"><?php echo esc_html( tbt_shop_text( 'prog_open' ) ); ?></a></span>
+						<?php else : ?>
+							<span class="tbt-prog__state tbt-prog__state--lock"><?php echo $lock; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?><span class="tbt-prog__txt" aria-hidden="true"><?php echo esc_html( tbt_shop_text( 'prog_locked' ) ); ?></span><span class="tbt-shop-sr"><?php echo esc_html( tbt_shop_text( 'prog_locked_label' ) ); ?></span></span>
+						<?php endif; ?>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+			<?php if ( $n > $limit ) : ?>
+				<?php $more = sprintf( tbt_shop_text( 'prog_more' ), tbt_shop_lessons_text( $n ) ); ?>
+				<div class="tbt-prog__more">
+					<button type="button" class="tbt-shop-btn tbt-shop-btn--ghost" aria-expanded="false" aria-controls="tbt-prog-list" data-more="<?php echo esc_attr( $more ); ?>" data-less="<?php echo esc_attr( tbt_shop_text( 'prog_less' ) ); ?>"><?php echo esc_html( $more ); ?></button>
+				</div>
+				<noscript><style>.tbt-prog .tbt-prog__row.is-more{display:grid!important}.tbt-prog .tbt-prog__more{display:none!important}</style></noscript>
+				<?php
+				echo wp_get_inline_script_tag( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static script.
+					'(function(){var s=document.getElementById("program");if(!s){return;}var b=s.querySelector(".tbt-prog__more button");if(!b){return;}'
+					. 'b.addEventListener("click",function(){var open=b.getAttribute("aria-expanded")!=="true";'
+					. 's.querySelectorAll(".tbt-prog__row.is-more").forEach(function(r){r.hidden=!open;});'
+					. 'b.setAttribute("aria-expanded",open?"true":"false");b.textContent=open?b.getAttribute("data-less"):b.getAttribute("data-more");'
+					. 'if(!open){s.scrollIntoView({block:"start"});}});})();'
+				);
+				?>
+			<?php endif; ?>
+			<?php if ( ! $owner ) : ?>
+				<?php tbt_shop_program_closing( $product, $n ); ?>
+			<?php endif; ?>
+		</section>
+		<?php
+	} catch ( \Throwable $e ) {
+		tbt_access_log( 'course program failed: ' . $e->getMessage() );
+	}
+}
+
+/**
+ * Buyers: the closing card under the program (name, lessons, price, add to
+ * basket through the same add-to-cart request as the buy card).
+ *
+ * @param WC_Product $product Product.
+ * @param int        $n       Lessons.
+ * @return void
+ */
+function tbt_shop_program_closing( $product, $n ) {
+	?>
+	<div class="tbt-shop-card tbt-prog__closing">
+		<div>
+			<p class="tbt-shop-h3"><?php echo esc_html( $product->get_name() ); ?></p>
+			<p class="tbt-prog__closing-line"><?php echo esc_html( sprintf( tbt_shop_text( 'prog_close_line' ), tbt_shop_lessons_text( $n ) ) ); ?></p>
+		</div>
+		<div class="tbt-prog__closing-buy">
+			<span class="tbt-shop-price"><?php echo wp_kses_post( $product->get_price_html() ); ?></span>
+			<?php if ( $product->is_purchasable() && $product->is_in_stock() ) : ?>
+				<a class="tbt-shop-btn" href="<?php echo esc_url( $product->add_to_cart_url() ); ?>" rel="nofollow"><?php echo esc_html( tbt_shop_text( 'add_to_cart' ) ); ?></a>
+			<?php endif; ?>
+		</div>
+	</div>
+	<?php
 }
 
 /* -------------------------------------------------------------------------
@@ -1752,7 +2094,8 @@ function tbt_shop_order_state( $order ) {
 }
 
 /**
- * The first course in an order (for "Zacznij pierwszą lekcję").
+ * The first course in an order (for "Zacznij pierwszą lekcję"): its start
+ * (first lesson of a collection course, 0.6.0).
  *
  * @param WC_Order $order Order.
  * @return string URL or ''.
@@ -1766,7 +2109,7 @@ function tbt_shop_order_course_url( $order ) {
 		$kind = tbt_shop_product_kind( $item->get_product() );
 
 		if ( 'course' === $kind['type'] ) {
-			$url = tbt_access_course_url( $kind['key'] );
+			$url = tbt_access_course_start_url( $kind['key'] );
 
 			if ( '' !== $url ) {
 				return $url;

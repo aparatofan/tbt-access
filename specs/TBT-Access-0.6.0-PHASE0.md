@@ -110,3 +110,14 @@ The C1 SQL block answers this (Classic Editor plugin, Divi's classic-editor sett
 ## What happens next
 
 Send the results of the SQL blocks (and the TBT Search Table snippet if 0.2 is unclear) and answers to Q1–Q4. I'll then finish this report and build PR 1 (TBT Collections 0.3.0), then PR 2 (TBT Access 0.6.0).
+
+---
+
+## Answers (28 Nov 2026, checked on the live site)
+
+- **0.1 / Q1:** no `tbt_collection` terms at all (REST `/wp/v2/tbt_collection` returns `[]`). No lesson in two collections; nothing to fix before PR 1.
+- **0.2 / Q2:** level = post tags "CEF A1" … "CEF C2" (TBT Search Table's rule, `TBTST_Format::cef_level()`: first tag matching `/^\s*cef\s*(a1|a2|b1|b2|c1|c2)\s*$/i`), fallback post meta `_tbtlb_level` (one valid level only). Live counts: B1 319, B2 225, C1 37, A2 34, A1 8, C2 4 (657 published posts). "CEF 1" and "CEFR B2" are ignored. Implemented inside TBT Access (no dependency on TBT Search Table). No level → no pill; the meta line's "poziom" part only when levels are found.
+- **C1:** SQL not needed; the build covers both editors.
+- **Q3:** yes — editors see the owner view on collection-course product pages; the buyer view is checked with `hi@`.
+- **Q4:** the notes file holds only decisions already in the spec.
+- Section 3 build choices approved as written.
