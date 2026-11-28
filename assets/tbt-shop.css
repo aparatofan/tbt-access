@@ -68,6 +68,34 @@ body.tbt-shop--thanks .entry-title {
 }
 
 /* --------------------------------------------------------------------------
+   Theme Builder row (cart, checkout, thank-you): Divi's body layout puts the
+   page content in a row about 80 % wide (819 px), too narrow for two
+   columns. The row and column that hold our frame go full width, up to
+   1080 px, with our own side gutters below 1120 px.
+   -------------------------------------------------------------------------- */
+
+body.tbt-shop .et_pb_row:has(.tbt-shop-frame) {
+	box-sizing: border-box;
+	width: 100% !important;
+	max-width: 1080px !important;
+	margin-left: auto !important;
+	margin-right: auto !important;
+}
+
+body.tbt-shop .et_pb_row:has(.tbt-shop-frame) > .et_pb_column:has(.tbt-shop-frame) {
+	width: 100% !important;
+	margin-right: 0 !important;
+	float: none !important;
+}
+
+@media (max-width: 1120px) {
+	body.tbt-shop .et_pb_row:has(.tbt-shop-frame) {
+		padding-left: max(4vw, 20px) !important;
+		padding-right: max(4vw, 20px) !important;
+	}
+}
+
+/* --------------------------------------------------------------------------
    Frame
    -------------------------------------------------------------------------- */
 
@@ -102,8 +130,10 @@ body.tbt-shop.tbt-shop--product div.product *::after {
 }
 
 body.tbt-shop .tbt-shop-frame .woocommerce {
-	margin: 0;
-	padding: 0;
+	width: auto !important;
+	max-width: none !important;
+	margin: 0 !important;
+	padding: 0 !important;
 }
 
 /* Divi pads headings, paragraphs and lists; set our own rhythm. */
@@ -135,6 +165,19 @@ body.tbt-shop.tbt-shop--product div.product h3,
 body.tbt-shop.tbt-shop--product div.product h4 {
 	text-transform: none !important;
 	letter-spacing: normal !important;
+}
+
+/* Divi's customizer colours h1–h4 (purple, green, dark red); every heading
+   here is ink, the bar title white (rule further down, more specific). */
+body.tbt-shop .tbt-shop-frame h1,
+body.tbt-shop .tbt-shop-frame h2,
+body.tbt-shop .tbt-shop-frame h3,
+body.tbt-shop .tbt-shop-frame h4,
+body.tbt-shop.tbt-shop--product div.product h1,
+body.tbt-shop.tbt-shop--product div.product h2,
+body.tbt-shop.tbt-shop--product div.product h3,
+body.tbt-shop.tbt-shop--product div.product h4 {
+	color: var(--tbt-shop-ink) !important;
 }
 
 body.tbt-shop .tbt-shop-frame a,
@@ -225,7 +268,7 @@ body.tbt-shop .tbt-shop-frame h1.tbt-locked__bar-title {
 	font-weight: 700;
 	line-height: 1.2;
 	letter-spacing: .035em !important;
-	color: #FFFFFF;
+	color: #FFFFFF !important;
 	overflow-wrap: anywhere;
 }
 
@@ -601,20 +644,38 @@ body.tbt-shop.tbt-shop--product div.product {
 	margin: 0 auto;
 }
 
-body.tbt-shop.tbt-shop--product div.product > * {
+body.tbt-shop.tbt-shop--product div.product > *,
+body.tbt-shop.tbt-shop--product div.product > .clearfix > * {
 	grid-column: 1;
 	min-width: 0;
 }
 
+/* Divi wraps gallery + summary in div.product > div.clearfix; take the
+   wrapper out of the box tree so both become grid items, and drop its
+   clearing pseudo-elements, which would otherwise take grid cells. */
+body.tbt-shop.tbt-shop--product div.product > .clearfix {
+	display: contents;
+}
+
+body.tbt-shop.tbt-shop--product div.product > .clearfix::before,
+body.tbt-shop.tbt-shop--product div.product > .clearfix::after,
+body.tbt-shop.tbt-shop--product div.product::before,
+body.tbt-shop.tbt-shop--product div.product::after {
+	display: none !important;
+}
+
 body.tbt-shop.tbt-shop--product div.product > .woocommerce-product-gallery,
-body.tbt-shop.tbt-shop--product div.product > div.images {
+body.tbt-shop.tbt-shop--product div.product > div.images,
+body.tbt-shop.tbt-shop--product div.product > .clearfix > .woocommerce-product-gallery,
+body.tbt-shop.tbt-shop--product div.product > .clearfix > div.images {
 	grid-row: 1;
 	float: none !important;
 	width: auto !important;
 	margin: 0 !important;
 }
 
-body.tbt-shop.tbt-shop--product div.product > .summary {
+body.tbt-shop.tbt-shop--product div.product > .summary,
+body.tbt-shop.tbt-shop--product div.product > .clearfix > .summary {
 	grid-column: 2;
 	grid-row: 1 / span 2;
 	display: flex;
@@ -1127,7 +1188,9 @@ body.tbt-shop .tbt-shop-frame form.checkout > #customer_details {
 	margin: 0;
 }
 
-body.tbt-shop .tbt-shop-frame form.checkout > #order_review_heading {
+body.tbt-shop .tbt-shop-frame form.checkout > #order_review_heading,
+body.tbt-shop h3#order_review_heading,
+body.tbt-shop #order_review_heading {
 	display: none !important;
 }
 
@@ -1628,7 +1691,7 @@ body.tbt-shop .tbt-shop-thanks > .tbt-shop-actions {
    (container queries). The product page and the bar follow the viewport.
    -------------------------------------------------------------------------- */
 
-@container tbtshop (max-width: 820px) {
+@container tbtshop (max-width: 700px) {
 	.tbt-shop-grid,
 	form.checkout {
 		grid-template-columns: minmax(0, 1fr) !important;
@@ -1689,7 +1752,8 @@ body.tbt-shop .tbt-shop-thanks > .tbt-shop-actions {
 		margin-top: 18px !important;
 	}
 
-	body.tbt-shop.tbt-shop--product div.product > .summary {
+	body.tbt-shop.tbt-shop--product div.product > .summary,
+	body.tbt-shop.tbt-shop--product div.product > .clearfix > .summary {
 		grid-column: 1;
 		grid-row: 2;
 		margin-top: 24px !important;
