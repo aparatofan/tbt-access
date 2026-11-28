@@ -1533,6 +1533,9 @@ function tbt_access_profile_section( $user ) {
 							<label style="margin-left:12px"><input type="checkbox" name="<?php echo esc_attr( $field ); ?>[remove]" value="1"> <?php esc_html_e( 'Remove', 'tbt-access' ); ?></label>
 						<?php endif; ?>
 					</p>
+					<?php if ( $lifetime ) : ?>
+						<p class="description"><?php esc_html_e( 'Untick Lifetime and leave the date empty to remove access.', 'tbt-access' ); ?></p>
+					<?php endif; ?>
 					<?php if ( '' !== $source ) : ?>
 						<p class="description"><?php echo wp_kses_post( $source ); ?></p>
 					<?php endif; ?>
@@ -1571,7 +1574,9 @@ add_action( 'edit_user_profile_update', 'tbt_access_profile_save' );
  *
  * Per key: Remove wins over Lifetime, Lifetime wins over the date. An
  * unchanged date keeps the exact stored time; a new date means "through the
- * end of that day". Every change records "set by {admin} on {date}".
+ * end of that day". A lifetime grant with Lifetime unticked and no date is
+ * removed, like Remove (0.6.0). Every change records "set by {admin} on
+ * {date}".
  *
  * @param int $user_id User being saved.
  * @return void
@@ -1624,8 +1629,16 @@ function tbt_access_profile_save( $user_id ) {
 			$date = sanitize_text_field( (string) ( $row['until'] ?? '' ) );
 			$was  = sanitize_text_field( (string) ( $row['was'] ?? '' ) );
 
-			if ( '' === $date || ( $date === $was && is_int( $current ) ) ) {
-				continue; // Nothing new. Use Remove to take access away.
+			if ( '' === $date ) {
+				// 0.6.0: Lifetime unticked with no date = remove (same as Remove).
+				if ( null === $current ) {
+					tbt_access_set( $user_id, $key, false );
+				}
+				continue;
+			}
+
+			if ( $date === $was && is_int( $current ) ) {
+				continue; // Nothing new.
 			}
 
 			$until = tbt_access_end_of_day( $date );

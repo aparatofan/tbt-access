@@ -1926,3 +1926,287 @@ body.tbt-shop .tbt-shop-thanks > .tbt-shop-actions {
 		grid-column: 1;
 	}
 }
+
+/* --------------------------------------------------------------------------
+   0.6.0 — Collection courses: "Program kursu", owner card, buy-card links
+   (prototype specs/TBT-Access-0.6.0-PROTOTYPE.html)
+   -------------------------------------------------------------------------- */
+
+/* The section is printed after the description on
+   woocommerce_after_single_product_summary, as a direct grid item of
+   div.product: it spans both columns under gallery, description and card. */
+body.tbt-shop.tbt-shop--product div.product > .tbt-prog {
+	grid-column: 1 / -1;
+	grid-row: 3;
+	margin-top: calc(40px * var(--tbt-step));
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 8px 20px;
+	margin-bottom: 16px;
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-prog h2.tbt-prog__title {
+	margin: 0;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog p {
+	margin: 0;
+	padding: 0;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__meta {
+	font-size: calc(var(--tbt-fs-small) + 1px);
+	color: var(--tbt-shop-muted);
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__meta b {
+	font-weight: 500;
+	color: var(--tbt-shop-ink);
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-prog__list {
+	margin: 0 !important;
+	padding: 0 !important;
+	list-style: none !important;
+	overflow: hidden;
+	border: 1px solid var(--tbt-shop-border);
+	border-radius: 14px;
+	background: var(--tbt-shop-surface);
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__row {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr) auto auto;
+	gap: 14px;
+	align-items: center;
+	min-height: 44px;
+	margin: 0;
+	padding: 13px 20px;
+	border-top: 1px solid var(--tbt-shop-border);
+	list-style: none;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__row[hidden] {
+	display: none;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__row:first-child {
+	border-top: 0;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__row:hover {
+	background: #F8FAFE;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__num {
+	font-family: var(--tbt-shop-identity);
+	font-size: calc(var(--tbt-fs-small) + 1px);
+	font-weight: 500;
+	color: var(--tbt-shop-muted);
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-prog__title {
+	font-family: var(--tbt-shop-content);
+	font-size: calc(var(--tbt-fs-body) + 1px);
+	font-weight: 400;
+	line-height: 1.35;
+	color: var(--tbt-shop-ink);
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+body.tbt-shop.tbt-shop--product div.product a.tbt-prog__title:hover {
+	color: var(--tbt-shop-blue);
+	text-decoration: underline;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__lvl {
+	padding: 2px 9px;
+	border: 1px solid var(--tbt-shop-border);
+	border-radius: 999px;
+	font-family: var(--tbt-shop-ui);
+	font-size: 12px;
+	font-weight: 500;
+	letter-spacing: .04em;
+	color: var(--tbt-shop-muted);
+	white-space: nowrap;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__lvl--none {
+	padding: 0;
+	border: 0;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__state {
+	display: inline-flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 6px;
+	min-width: 118px;
+	font-size: var(--tbt-fs-small);
+	white-space: nowrap;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__state--lock {
+	color: #98A2B3;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__state--lock .tbt-shop-icon {
+	flex: none;
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-prog__state a {
+	font-weight: 500;
+	color: var(--tbt-shop-blue);
+	text-decoration: none;
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-prog__state--free a {
+	color: var(--tbt-shop-ok);
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-prog__state a:hover {
+	text-decoration: underline;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__pill {
+	padding: 2px 9px;
+	border: 1px solid var(--tbt-shop-ok-line);
+	border-radius: 999px;
+	background: var(--tbt-shop-ok-bg);
+	font-family: var(--tbt-shop-ui);
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--tbt-shop-ok);
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__more {
+	display: flex;
+	justify-content: center;
+	margin-top: 16px;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__closing {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px 24px;
+	margin-top: 28px;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__closing-line {
+	font-size: calc(var(--tbt-fs-small) + 1px);
+	color: var(--tbt-shop-muted);
+}
+
+body.tbt-shop.tbt-shop--product .tbt-prog__closing-buy {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px 18px;
+}
+
+/* Ghost and green pill buttons inside div.product (the shared rules above
+   only cover .tbt-shop-frame). */
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-btn--ghost {
+	background: #FFFFFF !important;
+	color: var(--tbt-shop-blue) !important;
+	border-color: var(--tbt-shop-border) !important;
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-btn--ghost:hover {
+	background: #FFFFFF !important;
+	color: var(--tbt-shop-blue) !important;
+	border-color: var(--tbt-shop-blue) !important;
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-btn--ok {
+	background: var(--tbt-shop-ok) !important;
+	border-color: var(--tbt-shop-ok) !important;
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-btn--ok:hover {
+	background: #11652F !important;
+	border-color: #11652F !important;
+}
+
+/* Owner card ("Masz ten kurs"). */
+body.tbt-shop .tbt-shop-card--own {
+	padding: var(--tbt-pad-card-featured);
+	border: 2px solid var(--tbt-shop-ok);
+	box-shadow: 0 6px 20px rgba(22, 128, 60, .08);
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-card--own p {
+	margin: 0;
+	padding: 0;
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-card--own h2.tbt-shop-h2 {
+	margin: 8px 0 10px;
+}
+
+body.tbt-shop .tbt-shop-own-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: calc(var(--tbt-fs-small) + 1px);
+	font-weight: 700;
+	color: var(--tbt-shop-ok);
+}
+
+body.tbt-shop .tbt-shop-own-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 16px;
+}
+
+@media (max-width: 860px) {
+	body.tbt-shop.tbt-shop--product div.product > .tbt-prog {
+		grid-row: 4;
+	}
+}
+
+@media (max-width: 600px) {
+	body.tbt-shop.tbt-shop--product .tbt-prog__row {
+		grid-template-columns: 32px minmax(0, 1fr) auto;
+		gap: 4px 10px;
+		padding: 12px 14px;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-prog__lvl {
+		grid-column: 2;
+		grid-row: 2;
+		justify-self: start;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-prog__lvl--none {
+		display: none;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-prog__state {
+		grid-column: 3;
+		grid-row: 1 / span 2;
+		min-width: 0;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-prog__txt {
+		display: none !important;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-prog__state--open a {
+		font-size: 0;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-prog__state--open a::after {
+		content: "→";
+		font-size: var(--tbt-fs-body);
+	}
+}
