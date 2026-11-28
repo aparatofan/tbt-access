@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strona kursu (kolekcja) – prototyp TBT Access 0.6.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@500;700&family=Roboto+Slab:wght@400;700&display=swap">
+<style>
+/*
+VOICE: spokojny sklep TBT, po polsku.
+IDEA: strona produktu = strona kursu. Pod kartą zakupu automatyczny „Program kursu” – lista lekcji kolekcji.
+COLOUR and TYPE: jak w sklepie 0.5.x – TBT blue #0856C9, białe karty, ramki #D8E3F0; Roboto / Roboto Slab / Roboto Mono.
+LAYOUT: 1080 px (1280 od 1600 px); poniżej 860 px jedna kolumna.
+*/
+:root{color-scheme:light;--blue:#0856C9;--blue-dark:#063F94;--border:#D8E3F0;--input:#F0F5FE;--ink:#1F2937;--muted:#667085;--info:#EDF4FF;--ok:#16803C;--ok-bg:#ECFDF3;
+ --ui:"Roboto",sans-serif;--content:"Roboto Slab",Georgia,serif;--identity:"Roboto Mono",ui-monospace,monospace;--w:1080px}
+@media(min-width:1600px){:root{--w:1280px}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 var(--ui);overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+
+.proto{background:#E9EDF3;border-bottom:1px solid var(--border);padding:10px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px}
+.proto b{color:var(--muted);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:999px;background:#fff;overflow:hidden;flex-wrap:wrap}
+.seg button{font:500 14px var(--ui);border:0;background:none;padding:8px 14px;min-height:36px;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+
+.wrap{max-width:calc(var(--w) + 48px);margin:0 auto;padding:32px 24px 64px}
+@media(max-width:767px){.wrap{padding:16px 16px 48px}}
+.crumbs{font-size:14px;color:var(--muted);padding:0 0 10px}
+.crumbs a{text-decoration:none}
+
+/* Pasek */
+.hrow{display:flex;align-items:stretch;overflow:hidden;min-height:200px;padding:30px 42px;border-radius:20px;margin-bottom:32px;
+ background:linear-gradient(90deg,#0856C9 0%,#0856C9 40%,#6F9EE2 72%,#DCE8F8 88%,#FFFFFF 100%)}
+.htext{flex:3 1 0;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{margin:0 0 14px;font:300 14px/1.2 var(--ui);letter-spacing:.2em;text-transform:uppercase;color:#CECECE}
+.htitle{margin:0 0 10px;font:700 clamp(30px,3.6vw,44px)/1.2 var(--identity);letter-spacing:.035em;color:#fff}
+.hsub{font:400 18px/1.5 var(--content);color:#CECECE;max-width:46ch}
+.htree{flex:2 1 0;display:flex;align-items:flex-end;justify-content:flex-end;margin:-14px 0 -32px}
+.htree svg{width:clamp(200px,15vw,250px);height:auto;margin-right:16px}
+@media(max-width:700px){.hrow{flex-direction:column;padding:24px 22px 0;min-height:0;background:linear-gradient(180deg,#0856C9 0%,#0856C9 55%,#6F9EE2 80%,#DCE8F8 100%)}
+ .htree{margin:0 0 -14px}.htree svg{width:130px;margin:4px 0 0 auto}.hsub{font-size:16px}}
+
+/* Wspólne */
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px 40px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--border);border-radius:14px;background:#fff;padding:22px 24px}
+.card--main{border:2px solid var(--blue);box-shadow:0 6px 20px rgba(24,56,96,.07)}
+.card--own{border:2px solid var(--ok);box-shadow:0 6px 20px rgba(22,128,60,.08)}
+.kicker{font-size:14px;color:var(--muted)}
+.h2{font:700 24px/1.3 var(--content)}
+.h3{font:700 18px/1.3 var(--content)}
+.muted{color:var(--muted)}
+.price{font:700 24px var(--ui);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 26px;border-radius:999px;background:var(--blue);color:#fff;font:700 15px var(--ui);letter-spacing:.04em;text-transform:uppercase;text-decoration:none;border:2px solid var(--blue);cursor:pointer;transition:transform .15s,background .15s}
+.btn:hover{background:var(--blue-dark);border-color:var(--blue-dark);transform:translateY(-1px)}
+.btn--ghost{background:#fff;color:var(--blue);border-color:var(--border)}
+.btn--ghost:hover{background:#fff;border-color:var(--blue)}
+.btn--ok{background:var(--ok);border-color:var(--ok)}.btn--ok:hover{background:#11652F;border-color:#11652F}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid rgba(8,86,201,.35);outline-offset:2px}
+.facts{list-style:none;display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.facts li{display:flex;gap:10px;align-items:flex-start}
+.facts svg{flex:none;margin-top:3px;color:var(--ok)}
+.stack{display:flex;flex-direction:column;gap:18px}
+.buyrow{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:center;justify-content:space-between;margin-top:6px}
+.pimg{border-radius:14px;overflow:hidden;border:1px solid var(--border);background:var(--input)}
+.pimg svg{display:block;width:100%;height:auto}
+.pdesc{font:400 17px/1.65 var(--content);margin-top:22px}
+.pdesc p+p{margin-top:12px}
+.owned-badge{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ok);font-size:15px}
+
+/* Program kursu */
+.prog{margin-top:40px}
+.prog-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;margin-bottom:16px}
+.prog-meta{font-size:15px;color:var(--muted)}
+.prog-meta b{color:var(--ink);font-weight:500}
+.list{list-style:none;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#fff}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:13px 20px;border-top:1px solid var(--border)}
+.row:first-child{border-top:0}
+.row:hover{background:#F8FAFE}
+.num{font:500 15px var(--identity);color:var(--muted)}
+.title{font:400 17px/1.35 var(--content);color:var(--ink);text-decoration:none}
+a.title:hover{color:var(--blue);text-decoration:underline}
+.lvl{font:500 12px var(--ui);letter-spacing:.04em;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.state{display:inline-flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;min-width:118px;justify-content:flex-end}
+.state--lock{color:#98A2B3}
+.state--free{color:var(--ok);font-weight:500}
+.state--free a,.state--open a{font-weight:500;text-decoration:none}
+.state--free a:hover,.state--open a:hover{text-decoration:underline}
+.pill-free{background:var(--ok-bg);border:1px solid #B7E4C7;color:var(--ok);border-radius:999px;padding:2px 9px;font:500 12px var(--ui)}
+.more{display:flex;justify-content:center;margin-top:16px}
+@media(max-width:600px){
+ .row{grid-template-columns:32px minmax(0,1fr) auto;padding:12px 14px;gap:4px 10px}
+ .row .lvl{grid-column:2;justify-self:start;grid-row:2}
+ .row .state{grid-column:3;grid-row:1 / span 2;min-width:0}
+ .state .txt{display:none}
+}
+.closing{margin-top:28px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.sample{font-size:13px;color:var(--muted);border-top:1px dashed var(--border);padding-top:14px;margin-top:40px}
+</style>
+</head>
+<body>
+
+<div class="proto">
+ <b>Prototyp – kto ogląda?</b>
+ <span class="seg" id="who">
+  <button data-u="guest" aria-pressed="true">Niezalogowany</button><button data-u="user">Zalogowany, bez kursu</button><button data-u="owner">Ma ten kurs</button>
+ </span>
+</div>
+
+<div class="wrap">
+ <p class="crumbs"><a href="#">Strona główna</a> / <a href="#">Kursy</a> / Work &amp; Career</p>
+
+ <header class="hrow">
+  <div class="htext">
+   <p class="eyebrow">THE BLUE TREE · KURS</p>
+   <h1 class="htitle">Work &amp; Career</h1>
+   <p class="hsub" data-show="buyer">Jednorazowa płatność, dostęp bez limitu czasu.</p>
+   <p class="hsub" data-show="owner" hidden>Ten kurs jest na Twoim koncie.</p>
+  </div>
+  <div class="htree" aria-hidden="true">
+   <svg viewBox="0 0 240 210"><g fill="#0856C9">
+    <ellipse cx="120" cy="30" rx="9" ry="20"/><ellipse cx="88" cy="40" rx="8" ry="18" transform="rotate(-25 88 40)"/><ellipse cx="152" cy="40" rx="8" ry="18" transform="rotate(25 152 40)"/>
+    <ellipse cx="60" cy="62" rx="8" ry="17" transform="rotate(-45 60 62)"/><ellipse cx="180" cy="62" rx="8" ry="17" transform="rotate(45 180 62)"/>
+    <ellipse cx="104" cy="72" rx="8" ry="18" transform="rotate(-12 104 72)"/><ellipse cx="136" cy="72" rx="8" ry="18" transform="rotate(12 136 72)"/>
+    <ellipse cx="38" cy="92" rx="7" ry="16" transform="rotate(-65 38 92)"/><ellipse cx="202" cy="92" rx="7" ry="16" transform="rotate(65 202 92)"/>
+    <ellipse cx="76" cy="96" rx="8" ry="17" transform="rotate(-35 76 96)"/><ellipse cx="164" cy="96" rx="8" ry="17" transform="rotate(35 164 96)"/>
+    <ellipse cx="120" cy="88" rx="7" ry="16"/><ellipse cx="56" cy="124" rx="7" ry="15" transform="rotate(-70 56 124)"/><ellipse cx="184" cy="124" rx="7" ry="15" transform="rotate(70 184 124)"/>
+   </g>
+   <path d="M114 112 C106 150 100 180 92 206" stroke="#652365" stroke-width="7" fill="none" stroke-linecap="round"/>
+   <path d="M120 106 C121 150 120 180 120 206" stroke="#196735" stroke-width="7" fill="none" stroke-linecap="round"/>
+   <path d="M126 112 C134 150 140 180 148 206" stroke="#631011" stroke-width="7" fill="none" stroke-linecap="round"/>
+   </svg>
+  </div>
+ </header>
+
+ <div class="grid">
+  <div>
+   <div class="pimg">
+    <svg viewBox="0 0 1200 760" role="img" aria-label="Okładka kursu (przykład)"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0856C9"/><stop offset="1" stop-color="#6F9EE2"/></linearGradient></defs>
+     <rect width="1200" height="760" fill="url(#pg)"/><circle cx="930" cy="220" r="150" fill="#fff" opacity=".12"/><circle cx="980" cy="590" r="230" fill="#fff" opacity=".08"/>
+     <rect x="120" y="230" width="520" height="300" rx="24" fill="#fff" opacity=".95"/><rect x="160" y="280" width="300" height="26" rx="13" fill="#0856C9"/><rect x="160" y="330" width="420" height="16" rx="8" fill="#D8E3F0"/><rect x="160" y="360" width="380" height="16" rx="8" fill="#D8E3F0"/><rect x="160" y="390" width="400" height="16" rx="8" fill="#D8E3F0"/>
+    </svg>
+   </div>
+   <div class="pdesc">
+    <p>Jak po angielsku opowiedzieć o swojej pracy, poprowadzić spotkanie albo grzecznie się nie zgodzić z szefem? W kursie Work &amp; Career zebraliśmy 30 lekcji o pracy, karierze i pieniądzach – z różnych działów The Blue Tree, w jednej kolejności.</p>
+    <p>Każda lekcja to nagranie, słownictwo, ćwiczenia i pytania do rozmowy.</p>
+   </div>
+  </div>
+
+  <div class="stack">
+   <!-- Kupujący -->
+   <article class="card card--main" data-show="buyer">
+    <p class="kicker">Kurs The Blue Tree</p>
+    <h2 class="h2" style="margin:4px 0 10px">Work &amp; Career</h2>
+    <p>Spotkania, negocjacje, rozmowa z szefem, zmiana pracy i pieniądze – angielski, którego używasz w pracy.</p>
+    <ul class="facts">
+     <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>30 lekcji z ćwiczeniami i nagraniami</li>
+     <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Dostęp bez limitu czasu, od razu po zapłacie</li>
+     <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>3 lekcje możesz wypróbować za darmo</li>
+    </ul>
+    <div class="buyrow"><span class="price">89,00 zł</span><a class="btn" href="#">Dodaj do koszyka</a></div>
+   </article>
+   <p class="muted" style="font-size:14px" data-show="buyer"><a href="#program">Zobacz program kursu</a> · <a href="#" class="first-free">Wypróbuj darmową lekcję</a></p>
+
+   <!-- Właściciel -->
+   <article class="card card--own" data-show="owner" hidden>
+    <p class="owned-badge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>Masz ten kurs</p>
+    <h2 class="h2" style="margin:8px 0 10px">Work &amp; Career</h2>
+    <p>Wszystkie 30 lekcji jest otwartych. Kurs znajdziesz też w „Moje konto → Twoje kursy”.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px"><a class="btn btn--ok" href="#">Zacznij od lekcji 1</a><a class="btn btn--ghost" href="#">Moje konto</a></div>
+   </article>
+  </div>
+ </div>
+
+ <!-- Program kursu -->
+ <section class="prog" id="program">
+  <div class="prog-head">
+   <h2 class="h2">Program kursu</h2>
+   <p class="prog-meta"><b>30 lekcji</b> · poziom B1–C1 <span data-show="buyer">· <b>3 za darmo</b></span></p>
+  </div>
+  <ol class="list" id="list"></ol>
+  <div class="more"><button class="btn btn--ghost" id="moreBtn">Pokaż wszystkie 30 lekcji</button></div>
+
+  <div class="card closing" data-show="buyer">
+   <div><p class="h3">Work &amp; Career</p><p class="muted" style="font-size:15px">30 lekcji · dostęp bez limitu czasu</p></div>
+   <div style="display:flex;flex-wrap:wrap;gap:14px 18px;align-items:center"><span class="price">89,00 zł</span><a class="btn" href="#">Dodaj do koszyka</a></div>
+  </div>
+ </section>
+
+ <p class="sample">Prototyp: nazwa kursu, cena, opis i lista lekcji są przykładowe (tytuły z katalogu, przypisanie do kolekcji wymyślone). Na stronie lista układa się sama z lekcji przypisanych do kolekcji. „Za darmo” = lekcje oznaczone jako darmowe (pole TBT Access w edycji lekcji). Drzewo w nagłówku jest tu uproszczone – na stronie będzie to samo drzewo co w koszyku i kasie.</p>
+</div>
+
+<script>
+{
+ const LESSONS = [{"t": "How to Talk About Your Job", "l": "B1", "f": true}, {"t": "Business meetings", "l": "B1", "f": false}, {"t": "English for Business Meetings", "l": "B1", "f": false}, {"t": "Meetings on the Go", "l": "B2", "f": false}, {"t": "How to Report on Progress", "l": "B1", "f": false}, {"t": "How to Talk About Numbers and Data", "l": "B1", "f": false}, {"t": "Grammar of Diplomacy: Speaking Tentatively", "l": "B2", "f": false}, {"t": "Managing up", "l": "B2", "f": true}, {"t": "How to Get Your Boss to Recognize Your Work", "l": "B2", "f": false}, {"t": "Write an Effective Self-Assessment", "l": "B2", "f": false}, {"t": "Are You Taking Work Too Personally?", "l": "B2", "f": false}, {"t": "How to Handle Four Common Types of Team Conflict", "l": "B2", "f": false}, {"t": "To Engage Your Team, Focus on Their Happiness", "l": "B2", "f": false}, {"t": "What You Need to Have a Strong Executive Presence", "l": "C1", "f": false}, {"t": "Do You Have an Elizabeth in Your Company?", "l": "B2", "f": false}, {"t": "Negotiating Tactics", "l": "B2", "f": false}, {"t": "Negotiating Deals", "l": "B2", "f": false}, {"t": "A Plan Is Not a Strategy", "l": "C1", "f": false}, {"t": "Ricardo Semler of Semco", "l": "B2", "f": false}, {"t": "Helios: The Democratic Organisation", "l": "C1", "f": false}, {"t": "Interview With HR Director", "l": "B1", "f": true}, {"t": "Face Career Uncertainty with a Plan", "l": "B2", "f": false}, {"t": "How to Quit Your Job?", "l": "B1", "f": false}, {"t": "Best Idea – How to Have a Good Day at Work", "l": "B1", "f": false}, {"t": "Best Idea: Borrowing Brilliance", "l": "B2", "f": false}, {"t": "So You Want to Be an Architect – part 1", "l": "B1", "f": false}, {"t": "FIRE: How to Quit Work and Retire in Your 30s?", "l": "B2", "f": false}, {"t": "5 Ways People Are Dumb with Money", "l": "B1", "f": false}, {"t": "Why Everything You Buy Is Worse Now", "l": "B2", "f": false}, {"t": "Buy Nothing Day", "l": "B1", "f": false}];
+ const st = { u: 'guest', all: false };
+ const $ = s => document.querySelector(s);
+ const lock = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+ const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+ function row(l, i) {
+  const owner = st.u === 'owner';
+  const open = owner || l.f;
+  const title = open ? `<a class="title" href="#">${esc(l.t)}</a>` : `<span class="title">${esc(l.t)}</span>`;
+  let state;
+  if (owner) state = `<span class="state state--open"><a href="#">Otwórz →</a></span>`;
+  else if (l.f) state = `<span class="state state--free"><span class="pill-free">Za darmo</span><a href="#" class="txt">Otwórz →</a></span>`;
+  else state = `<span class="state state--lock">${lock}<span class="txt">W kursie</span></span>`;
+  return `<li class="row"><span class="num">${String(i+1).padStart(2,'0')}</span>${title}<span class="lvl">${l.l}</span>${state}</li>`;
+ }
+
+ function render() {
+  const owner = st.u === 'owner';
+  document.querySelectorAll('[data-show="buyer"]').forEach(e => e.hidden = owner);
+  document.querySelectorAll('[data-show="owner"]').forEach(e => e.hidden = !owner);
+  const shown = st.all ? LESSONS : LESSONS.slice(0, 10);
+  $('#list').innerHTML = shown.map(row).join('');
+  $('#moreBtn').textContent = st.all ? 'Pokaż mniej' : 'Pokaż wszystkie 30 lekcji';
+  for (const b of $('#who').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.u === st.u);
+ }
+ $('#who').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.u = b.dataset.u; render(); } });
+ $('#moreBtn').addEventListener('click', () => { st.all = !st.all; render(); });
+ document.addEventListener('click', e => { const a = e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
+ render();
+}
+</script>
+</body>
+</html>
