@@ -1252,6 +1252,7 @@ function tbt_shop_common_hooks() {
 	add_filter( 'woocommerce_form_field', 'tbt_shop_form_field_html', 20, 4 );
 	add_filter( 'woocommerce_no_available_payment_methods_message', 'tbt_shop_no_methods_message', 20 );
 	add_filter( 'woocommerce_registration_error_email_exists', 'tbt_shop_email_exists_message', 20 );
+	add_filter( 'woocommerce_update_order_review_fragments', 'tbt_shop_payment_heading_fragment', 20 );
 }
 
 /**
@@ -1558,12 +1559,60 @@ function tbt_shop_order_heading() {
 }
 
 /**
- * "Płatność" above the payment methods.
+ * "Płatność" above the payment methods (0.5.1 decision 6): visible only when
+ * there is something to pay. Always printed, with `hidden` at 0 zł, so the
+ * update_order_review fragment below has an element to replace.
  *
  * @return void
  */
 function tbt_shop_payment_heading() {
-	echo '<h3 class="tbt-shop-h3 tbt-shop-payment-heading">' . esc_html( tbt_shop_text( 'co_payment' ) ) . '</h3>';
+	echo tbt_shop_payment_heading_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the builder.
+}
+
+/**
+ * Markup of the "Płatność" heading for the current cart.
+ *
+ * @return string
+ */
+function tbt_shop_payment_heading_html() {
+	$pay = function_exists( 'WC' ) && WC()->cart && WC()->cart->needs_payment();
+
+	return '<h3 class="tbt-shop-h3 tbt-shop-payment-heading"' . ( $pay ? '' : ' hidden' ) . '>' . esc_html( tbt_shop_text( 'co_payment' ) ) . '</h3>';
+}
+
+/**
+ * After update_order_review (e.g. a coupon applied or removed on the
+ * checkout page) WooCommerce replaces each fragment's selector with its
+ * markup, so the heading follows the new total without a reload.
+ *
+ * @param array $fragments Fragments.
+ * @return array
+ */
+function tbt_shop_payment_heading_fragment( $fragments ) {
+	$fragments['.tbt-shop-payment-heading'] = tbt_shop_payment_heading_html();
+
+	return $fragments;
+}
+
+add_filter( 'woocommerce_account_menu_items', 'tbt_shop_account_menu_items', 99 );
+
+/**
+ * 0.5.1 decision 7: no "Płatności One click" (Przelewy24) in the My account
+ * menu. The endpoint itself stays.
+ *
+ * @param array $items Menu items, endpoint => label.
+ * @return array
+ */
+function tbt_shop_account_menu_items( $items ) {
+	foreach ( array_keys( (array) $items ) as $key ) {
+		$k = strtolower( (string) $key );
+
+		if ( 'p24-one-click' === $k || ( str_starts_with( $k, 'p24' ) && preg_match( '/one[-_]?click/', $k ) ) ) {
+			unset( $items[ $key ] );
+		}
+	}
+
+	return $items;
 }
 
 /**

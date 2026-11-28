@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1 — 2026-11-28
+
+The sales funnel fits every screen, from a phone to a 4K monitor, plus two shop fixes. No new meta or option keys; no files renamed. Texts, legal texts, snippets, Theme Builder layouts, grants and order handling are unchanged.
+
+- **One top gap** (`assets/tbt-shop.css`). Cart, checkout and thank-you: the Theme Builder body section/row and the page's own Divi section/row that contain the frame (`:has(.tbt-shop-frame)`, only under `body.tbt-shop`) lose their top margin/padding (about 230 px before), and the Theme Builder row that only holds the hidden page title is hidden. The frame sets one gap above the breadcrumbs: **32 px**, **16 px** below 768 px. Product page: Divi's container top padding is gone too; the breadcrumbs sit 32 px under the header. Bottom spacing (64 px) unchanged.
+- **Never under the left icon menu.** With the Theme Builder header (`body.et-tb-has-header`, from 768 px) the content keeps a left gutter of at least 124 px (100 px icon column + 24 px). On wide screens the frame stays centred in the viewport; when that would overlap, it shifts right instead. Without the icon header: 24 px gutters from 768 px; phones 16 px. Replaces the old `max-width: 1120px` gutter rules.
+- **Width and text grow with the screen** (shop screens and the locked lesson, `assets/tbt-access-locked.css`). Shared tokens with the same names and values in both files: `--tbt-frame-w` 1080 px (< 1600 px), 1280 px (1600–2099 px), 1440 px (≥ 2100 px); from 1600 px body 16 → 17 px, small 14 → 15 px, 18 → 20 px, 24 → 26 px, bar title max 44 → 52 px, buttons and the other sizes one step with them, card padding and gaps +12 %. CSS custom properties only, no `zoom`/`transform`. Phones and laptops keep today's sizes. The locked screen's own breakpoints (860/700/600 px) stay.
+- **"Płatność" only when there is something to pay** (`includes/shop.php`). The heading is printed with `hidden` when `WC()->cart->needs_payment()` is false, and is sent as an `update_order_review` fragment, so a coupon applied or removed on the checkout page shows or hides it without a reload. With the total above 0 zł and no gateway, the heading stays with the blue "Płatności online są chwilowo niedostępne…" notice.
+- **"Płatności One click" hidden** from the My account menu (`woocommerce_account_menu_items`, priority 99; key `p24-one-click`, or any `p24…one-click` key). The endpoint itself is not disabled.
+
+After deploy (Mariusz): LiteSpeed → Toolbox → Purge All (Remove Query Strings stays OFF), then hard-refresh (Ctrl+F5).
+
 ## 0.5.0 — 2026-11-28
 
 The shop in TBT style and in Polish: single product, basket, checkout (with the order-pay page) and order received. Prices, products, grants, order handling, the 0.3.0 rules (grant on payment, account required, refunds) and every legal text are unchanged. No new meta or option keys.
