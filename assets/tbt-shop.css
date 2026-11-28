@@ -1,9 +1,9 @@
 /* ==========================================================================
-   TBT Access 0.5.0 — shop screens: product, cart, checkout (+ order pay),
+   TBT Access 0.5.1 — shop screens: product, cart, checkout (+ order pay),
    order received. Loaded only there (body.tbt-shop).
 
    Same visual language as the 0.4.3 locked screen: the TBT header bar with
-   TBT Hub's tree, 1080 px content, white cards with a 1 px #D8E3F0 border,
+   TBT Hub's tree, 1080 px content (1280 / 1440 px on big screens), white cards with a 1 px #D8E3F0 border,
    the featured card with a 2 px blue border, Roboto Slab headings in
    sentence case, pill buttons. No orange anywhere.
 
@@ -14,9 +14,10 @@
      - Divi's WooCommerce button styles (arrow icon, padding on hover).
    Everything else is scoped class-on-class under body.tbt-shop.
 
-   The frame sits inside Divi's own container (product page) or Theme
-   Builder row (cart, checkout), which already gives the side gutters, so it
-   adds no padding of its own below 1120 px.
+   0.5.1: one top gap (32 px, 16 px on phones), side gutters that keep the
+   content clear of the Theme Builder's left icon menu, and size tokens
+   (--tbt-*) that step the width and the text up on big screens. The same
+   tokens, with the same values, are in tbt-access-locked.css.
 
    Header bar: a copy of the 0.4.3 .tbt-locked__bar rules (same classes,
    same values), scoped to .tbt-shop-frame. tbt-access-locked.css is not
@@ -46,6 +47,72 @@ body.tbt-shop {
 	overflow-x: clip;
 }
 
+/* --------------------------------------------------------------------------
+   0.5.1 — size tokens (same names and values as tbt-access-locked.css)
+
+   Width: 1080 px, 1280 px from 1600 px, 1440 px from 2100 px. Text, card
+   padding and gaps one step larger from 1600 px. No zoom/transform: they
+   break WooCommerce's select dropdowns and checkout JS positioning.
+   -------------------------------------------------------------------------- */
+
+body.tbt-shop {
+	--tbt-frame-w: 1080px;
+	--tbt-fs-body: 16px;
+	--tbt-fs-small: 14px;
+	--tbt-fs-lead: 18px;
+	--tbt-fs-h3: 24px;
+	--tbt-fs-bar-max: 44px;
+	--tbt-pad-card: 22px 24px;
+	--tbt-pad-card-featured: 24px 26px;
+	--tbt-step: 1; /* multiplier for gaps */
+
+	/* Gap above the breadcrumbs, and side gutters (decisions 1, 2, 5). */
+	--tbt-gap-top: 16px;
+	--tbt-gutter-l: 16px;
+	--tbt-gutter-r: 16px;
+
+	/* Side padding of the box that holds the content, as a share of its
+	   full-width parent: centred in the viewport while both gutters hold;
+	   otherwise at least the left gutter (the icon menu), shifting the
+	   content right before it gets narrower. */
+	--tbt-pad-l: max(var(--tbt-gutter-l), calc((100% - var(--tbt-frame-w)) / 2));
+	--tbt-pad-r: max(var(--tbt-gutter-r), calc(100% - var(--tbt-frame-w) - var(--tbt-pad-l)));
+}
+
+@media (min-width: 768px) {
+	body.tbt-shop {
+		--tbt-gap-top: 32px;
+		--tbt-gutter-l: 24px;
+		--tbt-gutter-r: 24px;
+	}
+
+	/* Theme Builder header: the fixed left icon column (100 px, shown from
+	   768 px). Content stays 24 px clear of its right edge. */
+	body.tbt-shop.et-tb-has-header {
+		--tbt-gutter-l: 124px;
+	}
+}
+
+@media (min-width: 1600px) {
+	body.tbt-shop {
+		--tbt-frame-w: 1280px;
+		--tbt-fs-body: 17px;
+		--tbt-fs-small: 15px;
+		--tbt-fs-lead: 20px;
+		--tbt-fs-h3: 26px;
+		--tbt-fs-bar-max: 52px;
+		--tbt-pad-card: 25px 27px;
+		--tbt-pad-card-featured: 27px 29px;
+		--tbt-step: 1.12;
+	}
+}
+
+@media (min-width: 2100px) {
+	body.tbt-shop {
+		--tbt-frame-w: 1440px;
+	}
+}
+
 /* Icons used by notices (data URIs, no external files). */
 body.tbt-shop {
 	--tbt-shop-ico-ok:    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316803C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8 12.5l2.5 2.5L16 9.5'/%3E%3C/svg%3E");
@@ -68,31 +135,41 @@ body.tbt-shop--thanks .entry-title {
 }
 
 /* --------------------------------------------------------------------------
-   Theme Builder row (cart, checkout, thank-you): Divi's body layout puts the
-   page content in a row about 80 % wide (819 px), too narrow for two
-   columns. The row and column that hold our frame go full width, up to
-   1080 px, with our own side gutters below 1120 px.
+   Theme Builder layout (cart, checkout, thank-you): the Theme Builder body
+   section/row and the page's own Divi section/row stack about 230 px of
+   space above the frame (margin 70 + paddings), and the rows are 80 % wide.
+   Only the sections, rows, columns and modules that contain our frame go
+   full width with no top or side spacing; the frame sets the one top gap
+   and the gutters itself. Other pages are untouched.
    -------------------------------------------------------------------------- */
 
-body.tbt-shop .et_pb_row:has(.tbt-shop-frame) {
-	box-sizing: border-box;
-	width: 100% !important;
-	max-width: 1080px !important;
-	margin-left: auto !important;
-	margin-right: auto !important;
+body.tbt-shop .et_pb_section:has(.tbt-shop-frame),
+body.tbt-shop .et_pb_row:has(.tbt-shop-frame),
+body.tbt-shop .et_pb_column:has(.tbt-shop-frame),
+body.tbt-shop .et_pb_module:has(.tbt-shop-frame) {
+	margin-top: 0 !important;
+	padding-top: 0 !important;
+	padding-left: 0 !important;
+	padding-right: 0 !important;
 }
 
-body.tbt-shop .et_pb_row:has(.tbt-shop-frame) > .et_pb_column:has(.tbt-shop-frame) {
+body.tbt-shop .et_pb_row:has(.tbt-shop-frame),
+body.tbt-shop .et_pb_column:has(.tbt-shop-frame),
+body.tbt-shop .et_pb_module:has(.tbt-shop-frame) {
+	box-sizing: border-box;
 	width: 100% !important;
+	max-width: none !important;
+	margin-left: 0 !important;
 	margin-right: 0 !important;
 	float: none !important;
 }
 
-@media (max-width: 1120px) {
-	body.tbt-shop .et_pb_row:has(.tbt-shop-frame) {
-		padding-left: max(4vw, 20px) !important;
-		padding-right: max(4vw, 20px) !important;
-	}
+/* The Theme Builder row that only holds the (hidden) page title still has
+   its own top and bottom padding (about 35 px, 60 px on phones). */
+body.tbt-shop--cart .et_pb_row:has(.et_pb_post_title):not(:has(.tbt-shop-frame)):not(:has(.et_pb_module:not(.et_pb_post_title))),
+body.tbt-shop--checkout .et_pb_row:has(.et_pb_post_title):not(:has(.tbt-shop-frame)):not(:has(.et_pb_module:not(.et_pb_post_title))),
+body.tbt-shop--thanks .et_pb_row:has(.et_pb_post_title):not(:has(.tbt-shop-frame)):not(:has(.et_pb_module:not(.et_pb_post_title))) {
+	display: none !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -103,21 +180,25 @@ body.tbt-shop .tbt-shop-frame,
 body.tbt-shop.tbt-shop--product div.product {
 	color: var(--tbt-shop-ink);
 	font-family: var(--tbt-shop-ui);
-	font-size: 16px;
+	font-size: var(--tbt-fs-body);
 	line-height: 1.55;
 }
 
+/* The frame spans its full-width parent; its side padding is the gutter,
+   its content box the frame width (the container queries below see that). */
 body.tbt-shop .tbt-shop-frame {
 	container: tbtshop / inline-size;
 	box-sizing: border-box;
 	width: 100%;
-	max-width: 1080px;
-	margin: 0 auto;
-	padding: 0 0 64px;
+	max-width: none;
+	margin: 0;
+	padding: var(--tbt-gap-top) var(--tbt-pad-r) 64px var(--tbt-pad-l);
 }
 
+/* Product page: Divi's .container carries the gutters (the frame and the
+   product grid both sit in it), so the frame only sets the top gap. */
 body.tbt-shop .tbt-shop-frame--product {
-	padding-bottom: 0;
+	padding: var(--tbt-gap-top) 0 0;
 }
 
 body.tbt-shop .tbt-shop-frame *,
@@ -210,8 +291,8 @@ body.tbt-shop .tbt-shop-sr {
 /* Breadcrumbs ------------------------------------------------------------- */
 
 body.tbt-shop .tbt-shop-crumbs {
-	padding: 22px 0 10px;
-	font-size: 14px;
+	padding: 0 0 10px;
+	font-size: var(--tbt-fs-small);
 	line-height: 1.4;
 	color: var(--tbt-shop-muted);
 }
@@ -252,7 +333,7 @@ body.tbt-shop .tbt-shop-frame .tbt-locked__bar-text {
 body.tbt-shop .tbt-shop-frame .tbt-locked__eyebrow {
 	margin-bottom: 14px;
 	font-family: var(--tbt-shop-ui);
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	font-weight: 300;
 	line-height: 1.2;
 	letter-spacing: .2em;
@@ -264,7 +345,7 @@ body.tbt-shop .tbt-shop-frame h1.tbt-locked__bar-title {
 	margin-bottom: 10px;
 	padding: 0;
 	font-family: var(--tbt-shop-identity);
-	font-size: clamp(30px, 3.6vw, 44px);
+	font-size: clamp(30px, 3.6vw, var(--tbt-fs-bar-max));
 	font-weight: 700;
 	line-height: 1.2;
 	letter-spacing: .035em !important;
@@ -275,7 +356,7 @@ body.tbt-shop .tbt-shop-frame h1.tbt-locked__bar-title {
 body.tbt-shop .tbt-shop-frame .tbt-locked__bar-line {
 	max-width: 46ch;
 	font-family: var(--tbt-shop-content);
-	font-size: 18px;
+	font-size: var(--tbt-fs-lead);
 	font-weight: 400;
 	line-height: 1.5;
 	color: #CECECE;
@@ -303,25 +384,25 @@ body.tbt-shop .tbt-shop-frame .tbt-locked__bar-tree .tbt-tree-host {
 body.tbt-shop .tbt-shop-grid {
 	display: grid;
 	grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-	gap: 28px 40px;
+	gap: calc(28px * var(--tbt-step)) calc(40px * var(--tbt-step));
 	align-items: start;
 }
 
 body.tbt-shop .tbt-shop-card {
-	padding: 22px 24px;
+	padding: var(--tbt-pad-card);
 	border: 1px solid var(--tbt-shop-border);
 	border-radius: 14px;
 	background: var(--tbt-shop-surface);
 }
 
 body.tbt-shop .tbt-shop-card--featured {
-	padding: 24px 26px;
+	padding: var(--tbt-pad-card-featured);
 	border: 2px solid var(--tbt-shop-blue);
 	box-shadow: 0 6px 20px rgba(24, 56, 96, .07);
 }
 
 body.tbt-shop .tbt-shop-kicker {
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	color: var(--tbt-shop-muted);
 }
 
@@ -330,7 +411,7 @@ body.tbt-shop.tbt-shop--product div.product h2.tbt-shop-h2 {
 	margin: 4px 0 10px;
 	padding: 0;
 	font-family: var(--tbt-shop-content);
-	font-size: 24px;
+	font-size: var(--tbt-fs-h3);
 	font-weight: 700;
 	line-height: 1.3;
 	color: var(--tbt-shop-ink);
@@ -339,7 +420,7 @@ body.tbt-shop.tbt-shop--product div.product h2.tbt-shop-h2 {
 body.tbt-shop .tbt-shop-h3 {
 	padding: 0;
 	font-family: var(--tbt-shop-content);
-	font-size: 18px;
+	font-size: var(--tbt-fs-lead);
 	font-weight: 700;
 	line-height: 1.3;
 	color: var(--tbt-shop-ink);
@@ -351,7 +432,7 @@ body.tbt-shop .tbt-shop-lead {
 
 body.tbt-shop .tbt-shop-price {
 	font-family: var(--tbt-shop-ui);
-	font-size: 24px;
+	font-size: var(--tbt-fs-h3);
 	font-weight: 700;
 	color: var(--tbt-shop-ink);
 	white-space: nowrap;
@@ -359,7 +440,7 @@ body.tbt-shop .tbt-shop-price {
 
 body.tbt-shop .tbt-shop-price del {
 	margin-right: 6px;
-	font-size: 16px;
+	font-size: var(--tbt-fs-body);
 	font-weight: 400;
 	color: var(--tbt-shop-muted);
 }
@@ -387,7 +468,7 @@ body.tbt-shop.tbt-shop--product div.product .single_add_to_cart_button {
 	background: var(--tbt-shop-blue) !important;
 	color: #FFFFFF !important;
 	font-family: var(--tbt-shop-ui) !important;
-	font-size: 15px !important;
+	font-size: calc(var(--tbt-fs-body) - 1px) !important;
 	font-weight: 700 !important;
 	line-height: 1.2 !important;
 	letter-spacing: .04em !important;
@@ -443,7 +524,7 @@ body.tbt-shop .tbt-shop-frame #place_order {
 body.tbt-shop .tbt-shop-frame .tbt-shop-btn--small {
 	min-height: 38px;
 	padding: 0 16px !important;
-	font-size: 13px !important;
+	font-size: calc(var(--tbt-fs-small) - 1px) !important;
 }
 
 body.tbt-shop .tbt-shop-frame .button:disabled,
@@ -488,7 +569,7 @@ body.tbt-shop .tbt-shop-notice {
 	background-image: none !important;
 	color: var(--tbt-shop-ink) !important;
 	font-family: var(--tbt-shop-ui);
-	font-size: 15px !important;
+	font-size: calc(var(--tbt-fs-body) - 1px) !important;
 	font-weight: 400;
 	line-height: 1.5;
 	list-style: none !important;
@@ -590,7 +671,7 @@ body.tbt-shop .woocommerce-error .button {
 	border-radius: 999px !important;
 	background: #FFFFFF !important;
 	color: var(--tbt-shop-blue) !important;
-	font-size: 12px !important;
+	font-size: calc(var(--tbt-fs-small) - 2px) !important;
 	font-weight: 700 !important;
 	letter-spacing: .04em !important;
 	text-transform: uppercase !important;
@@ -626,22 +707,29 @@ body.tbt-shop--product #main-content .container::before {
 body.tbt-shop--product #left-area {
 	float: none !important;
 	width: 100% !important;
-	max-width: 1080px;
-	margin: 0 auto;
+	max-width: none;
+	margin: 0;
 	padding: 0 0 64px !important;
 }
 
+/* Divi's container (80 %, max 1080 px) goes full width and takes our
+   gutters; its top padding goes, so the gap under the header is ours. */
 body.tbt-shop--product #main-content .container {
+	box-sizing: border-box;
+	width: 100% !important;
+	max-width: none !important;
 	padding-top: 0 !important;
+	padding-left: var(--tbt-pad-l) !important;
+	padding-right: var(--tbt-pad-r) !important;
 }
 
 body.tbt-shop.tbt-shop--product div.product {
 	display: grid;
 	grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-	gap: 0 40px;
+	gap: 0 calc(40px * var(--tbt-step));
 	align-items: start;
-	max-width: 1080px;
-	margin: 0 auto;
+	max-width: none;
+	margin: 0;
 }
 
 body.tbt-shop.tbt-shop--product div.product > *,
@@ -736,7 +824,7 @@ body.tbt-shop.tbt-shop--product .woocommerce-product-gallery .flex-control-thumb
 body.tbt-shop.tbt-shop--product .tbt-shop-desc {
 	margin-top: 22px;
 	font-family: var(--tbt-shop-content);
-	font-size: 17px;
+	font-size: calc(var(--tbt-fs-body) + 1px);
 	line-height: 1.65;
 	color: var(--tbt-shop-ink);
 }
@@ -751,7 +839,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc p + p {
 }
 
 body.tbt-shop.tbt-shop--product .tbt-shop-buy__short {
-	font-size: 16px;
+	font-size: var(--tbt-fs-body);
 }
 
 body.tbt-shop.tbt-shop--product .tbt-shop-buy__short p + p {
@@ -813,7 +901,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-buy .quantity {
 body.tbt-shop.tbt-shop--product .tbt-shop-buy .stock {
 	width: 100%;
 	margin: 0;
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	color: var(--tbt-shop-muted);
 }
 
@@ -833,7 +921,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-owned .tbt-shop-notice {
 body.tbt-shop.tbt-shop--product .tbt-shop-try {
 	margin: 0;
 	padding: 0;
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	color: var(--tbt-shop-muted);
 }
 
@@ -883,7 +971,7 @@ body.tbt-shop .tbt-shop-line__thumb img {
 
 body.tbt-shop .tbt-shop-line__name {
 	font-family: var(--tbt-shop-content);
-	font-size: 17px;
+	font-size: calc(var(--tbt-fs-body) + 1px);
 	font-weight: 700;
 	line-height: 1.3;
 }
@@ -900,12 +988,12 @@ body.tbt-shop .tbt-shop-line__name a:hover {
 body.tbt-shop .tbt-shop-line__meta,
 body.tbt-shop .tbt-shop-line dl.variation {
 	margin-top: 2px;
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	color: var(--tbt-shop-muted);
 }
 
 body.tbt-shop .tbt-shop-line__price {
-	font-size: 18px;
+	font-size: var(--tbt-fs-lead);
 	font-weight: 700;
 	white-space: nowrap;
 }
@@ -921,7 +1009,7 @@ body.tbt-shop .tbt-shop-frame .tbt-shop-line .product-remove a.remove {
 	background: none !important;
 	color: var(--tbt-shop-muted) !important;
 	font-family: var(--tbt-shop-ui);
-	font-size: 14px !important;
+	font-size: var(--tbt-fs-small) !important;
 	font-weight: 500 !important;
 	line-height: 1.4 !important;
 	text-align: left;
@@ -964,26 +1052,26 @@ body.tbt-shop .tbt-shop-trow > span:last-child {
 body.tbt-shop .tbt-shop-trow--total {
 	padding-top: 12px;
 	border-top: 1px solid var(--tbt-shop-border);
-	font-size: 20px;
+	font-size: calc(var(--tbt-fs-lead) + 2px);
 	font-weight: 700;
 }
 
 body.tbt-shop .tbt-shop-trow--total small {
 	display: block;
-	font-size: 13px;
+	font-size: calc(var(--tbt-fs-small) - 1px);
 	font-weight: 400;
 	color: var(--tbt-shop-muted);
 }
 
 body.tbt-shop .tbt-shop-frame a.woocommerce-remove-coupon {
-	font-size: 13px;
+	font-size: calc(var(--tbt-fs-small) - 1px);
 	color: var(--tbt-shop-muted) !important;
 }
 
 body.tbt-shop .tbt-shop-coupon summary {
 	display: inline-block;
 	color: var(--tbt-shop-blue);
-	font-size: 15px;
+	font-size: calc(var(--tbt-fs-body) - 1px);
 	font-weight: 500;
 	cursor: pointer;
 	list-style: none;
@@ -1017,7 +1105,7 @@ body.tbt-shop .tbt-shop-coupon__row .button {
 body.tbt-shop .tbt-shop-coupon .coupon-error-notice {
 	flex-basis: 100%;
 	margin: 2px 0 0;
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	color: var(--tbt-shop-error);
 }
 
@@ -1030,11 +1118,11 @@ body.tbt-shop .tbt-shop-frame .wc-proceed-to-checkout .checkout-button {
 	display: flex !important;
 	width: 100%;
 	margin: 0 0 8px !important;
-	font-size: 15px !important;
+	font-size: calc(var(--tbt-fs-body) - 1px) !important;
 }
 
 body.tbt-shop .tbt-shop-back {
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	text-align: center;
 	text-decoration: none;
 }
@@ -1072,7 +1160,7 @@ body.tbt-shop .tbt-shop-frame .select2-container .select2-selection--single {
 	background: var(--tbt-shop-input) !important;
 	color: var(--tbt-shop-ink) !important;
 	font-family: var(--tbt-shop-ui) !important;
-	font-size: 16px !important;
+	font-size: var(--tbt-fs-body) !important;
 	line-height: 1.3 !important;
 	box-shadow: none !important;
 }
@@ -1115,7 +1203,7 @@ body.tbt-shop .tbt-shop-steps {
 	gap: 8px;
 	margin: 0 0 22px !important;
 	padding: 0 !important;
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	list-style: none !important;
 }
 
@@ -1140,7 +1228,7 @@ body.tbt-shop .tbt-shop-steps__step b {
 	height: 24px;
 	border: 2px solid var(--tbt-shop-border);
 	border-radius: 50%;
-	font-size: 12px;
+	font-size: calc(var(--tbt-fs-small) - 2px);
 	line-height: 1;
 }
 
@@ -1170,7 +1258,7 @@ body.tbt-shop .tbt-shop-steps__sep {
 body.tbt-shop .tbt-shop-frame form.checkout {
 	display: grid;
 	grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-	gap: 0 40px;
+	gap: 0 calc(40px * var(--tbt-step));
 	align-items: start;
 }
 
@@ -1183,7 +1271,7 @@ body.tbt-shop .tbt-shop-frame form.checkout > #customer_details {
 	grid-column: 1;
 	display: flex;
 	flex-direction: column;
-	gap: 18px;
+	gap: calc(18px * var(--tbt-step));
 	width: auto;
 	margin: 0;
 }
@@ -1202,7 +1290,7 @@ body.tbt-shop .tbt-shop-frame form.checkout > #order_review {
 	float: none !important;
 	width: auto !important;
 	margin: 0 !important;
-	padding: 24px 26px;
+	padding: var(--tbt-pad-card-featured);
 	border: 2px solid var(--tbt-shop-blue);
 	border-radius: 14px;
 	background: var(--tbt-shop-surface);
@@ -1236,7 +1324,7 @@ body.tbt-shop .tbt-shop-frame #customer_details::after {
 body.tbt-shop .tbt-shop-billing__cards {
 	display: flex;
 	flex-direction: column;
-	gap: 18px;
+	gap: calc(18px * var(--tbt-step));
 }
 
 body.tbt-shop .tbt-shop-frame .woocommerce-account-fields {
@@ -1279,7 +1367,7 @@ body.tbt-shop .tbt-shop-frame .tbt-shop-fields .form-row label {
 	display: block;
 	margin: 0;
 	padding: 0;
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	font-weight: 500;
 	line-height: 1.4;
 	color: var(--tbt-shop-ink);
@@ -1310,7 +1398,7 @@ body.tbt-shop .tbt-shop-frame .form-row .description {
 	border: 0 !important;
 	background: none !important;
 	color: var(--tbt-shop-muted) !important;
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	line-height: 1.45;
 }
 
@@ -1337,14 +1425,14 @@ body.tbt-shop .tbt-shop-frame .form-row.woocommerce-invalid label {
 body.tbt-shop .tbt-shop-frame .checkout-inline-error-message {
 	margin: 4px 0 0;
 	padding: 0;
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	color: var(--tbt-shop-error);
 }
 
 body.tbt-shop .tbt-shop-country {
 	margin: 10px 0 0 !important;
 	padding: 0 !important;
-	font-size: 13px;
+	font-size: calc(var(--tbt-fs-small) - 1px);
 	color: var(--tbt-shop-muted);
 }
 
@@ -1355,7 +1443,7 @@ body.tbt-shop .tbt-shop-frame .woocommerce-form__label-for-checkbox {
 	align-items: flex-start;
 	gap: 10px;
 	margin: 0;
-	font-size: 14px !important;
+	font-size: var(--tbt-fs-small) !important;
 	font-weight: 400 !important;
 	line-height: 1.5 !important;
 	color: var(--tbt-shop-ink);
@@ -1385,7 +1473,7 @@ body.tbt-shop .tbt-shop-frame table.tbt-shop-review {
 	border-collapse: collapse;
 	border-radius: 0 !important;
 	background: none;
-	font-size: 16px;
+	font-size: var(--tbt-fs-body);
 }
 
 body.tbt-shop .tbt-shop-frame table.tbt-shop-review tr,
@@ -1418,7 +1506,7 @@ body.tbt-shop .tbt-shop-frame table.tbt-shop-review tr.order-total th,
 body.tbt-shop .tbt-shop-frame table.tbt-shop-review tr.order-total td {
 	padding-top: 12px !important;
 	border-top: 1px solid var(--tbt-shop-border) !important;
-	font-size: 20px;
+	font-size: calc(var(--tbt-fs-lead) + 2px);
 	font-weight: 700;
 }
 
@@ -1428,7 +1516,7 @@ body.tbt-shop .tbt-shop-frame table.tbt-shop-review tr.order-total td strong {
 
 body.tbt-shop .tbt-shop-frame table.tbt-shop-review tr.order-total small {
 	display: block;
-	font-size: 13px;
+	font-size: calc(var(--tbt-fs-small) - 1px);
 	font-weight: 400;
 	color: var(--tbt-shop-muted);
 }
@@ -1439,7 +1527,13 @@ body.tbt-shop .tbt-shop-frame table.tbt-shop-review .product-quantity {
 
 body.tbt-shop .tbt-shop-payment-heading {
 	margin: 6px 0 0;
-	font-size: 16px;
+	font-size: var(--tbt-fs-body);
+}
+
+/* Shown only when there is something to pay (shop.php); Divi can override
+   the hidden attribute. */
+body.tbt-shop .tbt-shop-payment-heading[hidden] {
+	display: none !important;
 }
 
 /* Payment (WooCommerce's payment.php, restyled only) ----------------------- */
@@ -1497,7 +1591,7 @@ body.tbt-shop .tbt-shop-frame #payment ul.payment_methods > li.wc_payment_method
 	justify-content: flex-start;
 	gap: 8px;
 	margin: 0;
-	font-size: 15px;
+	font-size: calc(var(--tbt-fs-body) - 1px);
 	font-weight: 500;
 	cursor: pointer;
 }
@@ -1521,7 +1615,7 @@ body.tbt-shop .tbt-shop-frame #payment div.payment_box {
 	border-radius: 10px;
 	background: #FFFFFF !important;
 	color: var(--tbt-shop-ink) !important;
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 }
 
 body.tbt-shop .tbt-shop-frame #payment div.payment_box::before {
@@ -1550,7 +1644,7 @@ body.tbt-shop .tbt-shop-frame #payment .woocommerce-terms-and-conditions-wrapper
 body.tbt-shop .tbt-shop-frame #payment .woocommerce-privacy-policy-text,
 body.tbt-shop .tbt-shop-frame #payment .woocommerce-privacy-policy-text p {
 	margin: 0;
-	font-size: 13px;
+	font-size: calc(var(--tbt-fs-small) - 1px);
 	line-height: 1.5;
 	color: var(--tbt-shop-muted);
 }
@@ -1560,7 +1654,7 @@ body.tbt-shop .tbt-shop-frame #payment .woocommerce-terms-and-conditions {
 	border: 1px solid var(--tbt-shop-border) !important;
 	border-radius: 12px;
 	background: #FFFFFF !important;
-	font-size: 13px;
+	font-size: calc(var(--tbt-fs-small) - 1px);
 	line-height: 1.5;
 }
 
@@ -1590,7 +1684,7 @@ body.tbt-shop .tbt-shop-frame #payment #place_order {
 body.tbt-shop .tbt-shop-frame #order_review table.shop_table,
 body.tbt-shop .tbt-shop-frame .woocommerce-verify-email,
 body.tbt-shop .tbt-shop-frame form.woocommerce-form-login {
-	padding: 22px 24px;
+	padding: var(--tbt-pad-card);
 	border: 1px solid var(--tbt-shop-border) !important;
 	border-radius: 14px !important;
 	background: var(--tbt-shop-surface);
@@ -1629,14 +1723,14 @@ body.tbt-shop .tbt-shop-overview > div {
 }
 
 body.tbt-shop .tbt-shop-overview dt {
-	font-size: 13px;
+	font-size: calc(var(--tbt-fs-small) - 1px);
 	font-weight: 400;
 	color: var(--tbt-shop-muted);
 }
 
 body.tbt-shop .tbt-shop-overview dd {
 	margin: 0;
-	font-size: 16px;
+	font-size: var(--tbt-fs-body);
 	font-weight: 700;
 	overflow-wrap: anywhere;
 }

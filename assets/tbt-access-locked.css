@@ -4,8 +4,8 @@
    Hub's tbt-tree.css (the tree mark and its bloom).
 
    Layout: "← Wróć" link, the TBT header bar (as .tbt-header-row on /swipe/),
-   then two columns, lesson left and offer right, 1080 px wide. One column
-   below 860 px.
+   then two columns, lesson left and offer right, 1080 px wide (1280 px from
+   1600 px, 1440 px from 2100 px). One column below 860 px.
 
    The screen is a standalone page (no theme template), but wp_head() still
    loads the theme's styles, so everything is scoped under .tbt-access.tbt-locked
@@ -19,10 +19,50 @@ body.tbt-locked-screen {
 	overflow-x: clip;
 }
 
+/* 0.5.1 — size tokens: same names and values as tbt-shop.css (each file
+   works on its own). Text, card padding and gaps step up from 1600 px. */
 .tbt-access.tbt-locked {
+	--tbt-frame-w: 1080px;
+	--tbt-fs-body: 16px;
+	--tbt-fs-small: 14px;
+	--tbt-fs-lead: 18px;
+	--tbt-fs-h3: 24px;
+	--tbt-fs-bar-max: 44px;
+	--tbt-pad-card: 22px 24px;
+	--tbt-pad-card-featured: 24px 26px;
+	--tbt-step: 1; /* multiplier for gaps */
+	--tbt-gutter: 16px; /* side gutter: 16 px on phones, 24 px from 768 px */
+
 	padding: 0;
 	background: #FFFFFF;
 	color: var(--tbt-access-ink);
+	font-size: var(--tbt-fs-body);
+}
+
+@media (min-width: 768px) {
+	.tbt-access.tbt-locked {
+		--tbt-gutter: 24px;
+	}
+}
+
+@media (min-width: 1600px) {
+	.tbt-access.tbt-locked {
+		--tbt-frame-w: 1280px;
+		--tbt-fs-body: 17px;
+		--tbt-fs-small: 15px;
+		--tbt-fs-lead: 20px;
+		--tbt-fs-h3: 26px;
+		--tbt-fs-bar-max: 52px;
+		--tbt-pad-card: 25px 27px;
+		--tbt-pad-card-featured: 27px 29px;
+		--tbt-step: 1.12;
+	}
+}
+
+@media (min-width: 2100px) {
+	.tbt-access.tbt-locked {
+		--tbt-frame-w: 1440px;
+	}
 }
 
 .tbt-access.tbt-locked * {
@@ -60,9 +100,9 @@ body.tbt-locked-screen {
 /* Top: back link and header bar ------------------------------------------ */
 
 .tbt-access.tbt-locked .tbt-locked__top {
-	max-width: 1080px;
+	max-width: calc(var(--tbt-frame-w) + 2 * var(--tbt-gutter));
 	margin: 0 auto;
-	padding: 22px 0 0;
+	padding: 22px var(--tbt-gutter) 0;
 }
 
 .tbt-access.tbt-locked a.tbt-locked__back {
@@ -90,7 +130,7 @@ body.tbt-locked-screen {
 .tbt-access.tbt-locked .tbt-locked__eyebrow {
 	margin-bottom: 16px;
 	font-family: var(--tbt-access-font-ui);
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	font-weight: 300;
 	line-height: 1.2;
 	letter-spacing: .2em;
@@ -101,7 +141,7 @@ body.tbt-locked-screen {
 .tbt-access.tbt-locked .tbt-locked__bar-title {
 	margin-bottom: 12px;
 	font-family: var(--tbt-access-font-identity);
-	font-size: clamp(30px, 3.6vw, 44px);
+	font-size: clamp(30px, 3.6vw, var(--tbt-fs-bar-max));
 	font-weight: 700;
 	line-height: 1.25;
 	letter-spacing: .035em;
@@ -112,7 +152,7 @@ body.tbt-locked-screen {
 .tbt-access.tbt-locked .tbt-locked__bar-line {
 	max-width: 46ch;
 	font-family: var(--tbt-access-font-content);
-	font-size: 18px;
+	font-size: var(--tbt-fs-lead);
 	font-weight: 400;
 	line-height: 1.5;
 	color: #CECECE;
@@ -138,17 +178,17 @@ body.tbt-locked-screen {
 .tbt-access.tbt-locked .tbt-locked__main {
 	display: grid;
 	grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-	gap: 26px 40px;
+	gap: calc(26px * var(--tbt-step)) calc(40px * var(--tbt-step));
 	align-items: start;
-	max-width: 1080px;
+	max-width: calc(var(--tbt-frame-w) + 2 * var(--tbt-gutter));
 	margin: 0 auto;
-	padding: 36px 0 64px;
+	padding: 36px var(--tbt-gutter) 64px;
 }
 
 .tbt-access.tbt-locked .tbt-locked__side {
 	display: flex;
 	flex-direction: column;
-	gap: 22px;
+	gap: calc(22px * var(--tbt-step));
 }
 
 /* Lesson (left) ---------------------------------------------------------- */
@@ -198,7 +238,7 @@ body.tbt-locked-screen {
 	background: rgba(31, 41, 55, .88);
 	color: #FFFFFF;
 	font-family: var(--tbt-access-font-ui);
-	font-size: 13px;
+	font-size: calc(var(--tbt-fs-small) - 1px);
 	font-weight: 500;
 	line-height: 1.3;
 	white-space: nowrap;
@@ -212,7 +252,7 @@ body.tbt-locked-screen {
 
 .tbt-access.tbt-locked .tbt-locked__label {
 	font-family: var(--tbt-access-font-identity);
-	font-size: 12px;
+	font-size: calc(var(--tbt-fs-small) - 2px);
 	font-weight: 500;
 	letter-spacing: .14em;
 	text-transform: uppercase;
@@ -221,7 +261,7 @@ body.tbt-locked-screen {
 
 .tbt-access.tbt-locked .tbt-locked__title {
 	font-family: var(--tbt-access-font-content);
-	font-size: clamp(26px, 3.4vw, 32px);
+	font-size: clamp(26px, 3.4vw, calc(var(--tbt-fs-h3) + 8px));
 	font-weight: 700;
 	line-height: 1.2;
 	color: var(--tbt-access-ink);
@@ -234,7 +274,7 @@ body.tbt-locked-screen {
 .tbt-access.tbt-locked .tbt-locked__excerpt {
 	margin-top: 10px;
 	font-family: var(--tbt-access-font-content);
-	font-size: 17px;
+	font-size: calc(var(--tbt-fs-body) + 1px);
 	font-weight: 400;
 	line-height: 1.6;
 	color: var(--tbt-access-ink);
@@ -249,7 +289,7 @@ body.tbt-locked-screen {
 .tbt-access.tbt-locked .tbt-locked__cards {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: calc(14px * var(--tbt-step));
 }
 
 .tbt-access.tbt-locked .tbt-locked__box,
@@ -257,7 +297,7 @@ body.tbt-locked-screen {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-	padding: 20px 22px;
+	padding: calc(20px * var(--tbt-step)) calc(22px * var(--tbt-step));
 	border: 1px solid var(--tbt-access-border);
 	border-radius: 14px;
 	background: var(--tbt-access-surface);
@@ -265,12 +305,12 @@ body.tbt-locked-screen {
 
 .tbt-access.tbt-locked .tbt-locked__box {
 	gap: 12px;
-	padding: 22px 24px;
+	padding: var(--tbt-pad-card);
 }
 
 .tbt-access.tbt-locked .tbt-locked__box-heading {
 	font-family: var(--tbt-access-font-content);
-	font-size: 21px;
+	font-size: calc(var(--tbt-fs-lead) + 3px);
 	font-weight: 700;
 	line-height: 1.3;
 	letter-spacing: normal;
@@ -279,19 +319,19 @@ body.tbt-locked-screen {
 }
 
 .tbt-access.tbt-locked .tbt-locked__card--featured {
-	padding: 24px 26px;
+	padding: var(--tbt-pad-card-featured);
 	border: 2px solid var(--tbt-access-blue);
 	box-shadow: 0 6px 20px rgba(24, 56, 96, .07);
 }
 
 .tbt-access.tbt-locked .tbt-locked__kicker {
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	color: var(--tbt-access-muted);
 }
 
 .tbt-access.tbt-locked .tbt-locked__card-title {
 	font-family: var(--tbt-access-font-content);
-	font-size: 18px;
+	font-size: var(--tbt-fs-lead);
 	font-weight: 700;
 	line-height: 1.3;
 	color: var(--tbt-access-ink);
@@ -301,17 +341,17 @@ body.tbt-locked-screen {
 }
 
 .tbt-access.tbt-locked .tbt-locked__card--featured .tbt-locked__card-title {
-	font-size: 24px;
+	font-size: var(--tbt-fs-h3);
 }
 
 .tbt-access.tbt-locked .tbt-locked__card-text {
-	font-size: 15px;
+	font-size: calc(var(--tbt-fs-body) - 1px);
 	line-height: 1.55;
 	color: var(--tbt-access-muted);
 }
 
 .tbt-access.tbt-locked .tbt-locked__card--featured .tbt-locked__card-text {
-	font-size: 16px;
+	font-size: var(--tbt-fs-body);
 	color: var(--tbt-access-ink);
 }
 
@@ -322,7 +362,7 @@ body.tbt-locked-screen {
 }
 
 .tbt-access.tbt-locked .tbt-locked__note {
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 	line-height: 1.5;
 	color: var(--tbt-access-muted);
 }
@@ -338,7 +378,7 @@ body.tbt-locked-screen {
 
 .tbt-access.tbt-locked .tbt-locked__price {
 	font-family: var(--tbt-access-font-ui);
-	font-size: 22px;
+	font-size: calc(var(--tbt-fs-lead) + 4px);
 	font-weight: 700;
 	color: var(--tbt-access-ink);
 	white-space: nowrap;
@@ -367,7 +407,7 @@ body.tbt-locked-screen {
 	border: 2px solid var(--tbt-access-blue);
 	border-radius: 999px;
 	font-family: var(--tbt-access-font-ui);
-	font-size: 15px;
+	font-size: calc(var(--tbt-fs-body) - 1px);
 	font-weight: 700;
 	line-height: 1.2;
 	letter-spacing: .04em;
@@ -381,7 +421,7 @@ body.tbt-locked-screen {
 .tbt-access.tbt-locked .tbt-locked__card:not(.tbt-locked__card--featured) .tbt-access__button.tbt-locked__button {
 	min-height: 42px;
 	padding: 0 20px;
-	font-size: 14px;
+	font-size: var(--tbt-fs-small);
 }
 
 .tbt-access.tbt-locked .tbt-access__button--primary.tbt-locked__button {
@@ -424,7 +464,7 @@ body.tbt-locked-screen {
 }
 
 .tbt-access.tbt-locked .tbt-locked__signin {
-	font-size: 15px;
+	font-size: calc(var(--tbt-fs-body) - 1px);
 	color: var(--tbt-access-muted);
 }
 
@@ -440,7 +480,7 @@ body.tbt-locked-screen {
 
 .tbt-access.tbt-locked .tbt-locked__section-heading {
 	font-family: var(--tbt-access-font-content);
-	font-size: 18px;
+	font-size: var(--tbt-fs-lead);
 	font-weight: 700;
 	line-height: 1.3;
 	color: var(--tbt-access-ink);
@@ -463,13 +503,6 @@ body.tbt-locked-screen {
 }
 
 /* Narrower screens ------------------------------------------------------- */
-
-@media (max-width: 1120px) {
-	.tbt-access.tbt-locked .tbt-locked__top,
-	.tbt-access.tbt-locked .tbt-locked__main {
-		padding-inline: max(4vw, 20px);
-	}
-}
 
 @media (max-width: 860px) {
 	.tbt-access.tbt-locked .tbt-locked__main {
