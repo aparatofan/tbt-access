@@ -122,7 +122,27 @@ function tbt_access_normalise_course( $raw ) {
 		'posts'       => $ids( $raw['posts'] ?? array() ),
 		'collections' => $ids( $raw['collections'] ?? array() ),
 		'exclusive'   => ! empty( $raw['exclusive'] ),
+		// 0.7.4: optional course page (where the "Moje kursy" tile leads).
+		'url'         => tbt_access_clean_course_page_url( $raw['url'] ?? '' ),
 	);
+}
+
+/**
+ * A course page URL as stored: http(s) only, else ''.
+ *
+ * @param mixed $url Candidate.
+ * @return string
+ */
+function tbt_access_clean_course_page_url( $url ) {
+	$url = trim( (string) $url );
+
+	if ( '' === $url ) {
+		return '';
+	}
+
+	$url = esc_url_raw( $url, array( 'http', 'https' ) );
+
+	return is_string( $url ) ? $url : '';
 }
 
 /**
@@ -211,6 +231,53 @@ function tbt_access_enforcing() {
 add_action( 'init', 'tbt_access_courses_upgrade', 1 );
 
 /**
+ * 0.7.4, once: fill in the course page URLs Mariusz gave (29 Nov 2026).
+ * Only empty URLs are filled; matched by key, or by name for the two
+ * hand-made courses. Editable afterwards on the course screen.
+ *
+ * @return void
+ */
+function tbt_access_seed_course_page_urls() {
+	if ( get_option( 'tbt_access_course_urls_seeded' ) ) {
+		return;
+	}
+
+	$by_key  = array(
+		'library'                      => 'https://thebluetree.pl/vip/',
+		'course-personal-productivity' => 'https://thebluetree.pl/personal_development/personal-productivity/',
+		'course-man-and-society'       => 'https://thebluetree.pl/general_interest/man-and-society/',
+		'course-graphic-designers'     => 'https://thebluetree.pl/english-for-graphic-designers/',
+	);
+	$by_name = array(
+		'lessons with lucy' => 'https://thebluetree.pl/lessons-with-lucy/',
+		'private eyes only' => 'https://thebluetree.pl/private-eyes-only/',
+	);
+
+	$courses = tbt_access_courses();
+	$changed = false;
+
+	foreach ( $courses as $key => $course ) {
+		if ( '' !== $course['url'] ) {
+			continue;
+		}
+
+		$name = strtolower( trim( (string) $course['name'] ) );
+		$url  = $by_key[ $key ] ?? ( $by_name[ $name ] ?? '' );
+
+		if ( '' !== $url ) {
+			$courses[ $key ]['url'] = $url;
+			$changed                = true;
+		}
+	}
+
+	if ( $changed ) {
+		tbt_access_save_courses( $courses );
+	}
+
+	update_option( 'tbt_access_course_urls_seeded', TBT_ACCESS_VERSION, true );
+}
+
+/**
  * Seed the registry if the option is missing, and default enforcement to off.
  *
  * Only a missing option is seeded: a registry emptied by hand stays empty.
@@ -224,6 +291,8 @@ function tbt_access_courses_upgrade() {
 			add_option( 'tbt_access_courses', tbt_access_seed_records(), '', true );
 			tbt_access_courses( true );
 		}
+
+		tbt_access_seed_course_page_urls();
 
 		if ( false === get_option( 'tbt_access_enforce' ) ) {
 			add_option( 'tbt_access_enforce', 'off', '', true );
@@ -816,6 +885,11 @@ function tbt_access_course_url( $key ) {
 		return '';
 	}
 
+	// 0.7.4: a course page set on the course screen always wins.
+	if ( '' !== $course['url'] ) {
+		return $course['url'];
+	}
+
 	if ( tbt_access_is_collection_course( $key ) ) {
 		$product_id = tbt_access_course_product( $key );
 
@@ -1260,6 +1334,7 @@ function tbt_access_courses_edit_view( $is_new ) {
 			'posts'       => array(),
 			'collections' => array(),
 			'exclusive'   => false,
+			'url'         => '',
 		)
 	);
 
@@ -1294,6 +1369,11 @@ function tbt_access_courses_edit_view( $is_new ) {
 				<th scope="row"><label for="tbt_course_description"><?php esc_html_e( 'Description (Polish)', 'tbt-access' ); ?></label></th>
 				<td><textarea class="large-text" rows="4" id="tbt_course_description" name="description"><?php echo esc_textarea( $values['description'] ); ?></textarea>
 				<p class="description"><?php esc_html_e( '1–3 sentences for the buy page. Plain text; line breaks are kept.', 'tbt-access' ); ?></p></td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="tbt_course_url"><?php esc_html_e( 'Course page URL', 'tbt-access' ); ?></label></th>
+				<td><input type="url" class="large-text code" id="tbt_course_url" name="url" value="<?php echo esc_attr( $values['url'] ); ?>" placeholder="https://thebluetree.pl/…">
+				<p class="description"><?php esc_html_e( 'Where the course tile on My account ("Przejdź do kursu") leads. Leave empty to use the automatic link (the product page for a collection course, otherwise the first category).', 'tbt-access' ); ?></p></td>
 			</tr>
 			<tr>
 				<th scope="row"><?php esc_html_e( 'Categories', 'tbt-access' ); ?></th>
@@ -1363,6 +1443,7 @@ function tbt_access_course_save() {
 	$pages    = tbt_access_parse_id_list( isset( $_POST['pages'] ) ? wp_unslash( $_POST['pages'] ) : '' );
 	$posts    = tbt_access_parse_id_list( isset( $_POST['posts'] ) ? wp_unslash( $_POST['posts'] ) : '' );
 	$excl     = ! empty( $_POST['exclusive'] );
+	$url_raw  = isset( $_POST['url'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['url'] ) ) ) : '';
 	$cols     = isset( $_POST['tbt_collections'] ) ? array_values( array_unique( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['tbt_collections'] ) ) ) ) ) : array();
 	// phpcs:enable
 
@@ -1439,6 +1520,12 @@ function tbt_access_course_save() {
 		}
 	}
 
+	$url = tbt_access_clean_course_page_url( $url_raw );
+
+	if ( '' !== $url_raw && '' === $url ) {
+		$problems[] = __( 'The course page URL must start with http:// or https://.', 'tbt-access' );
+	}
+
 	$record = array(
 		'key'         => $key,
 		'name'        => $name,
@@ -1448,6 +1535,7 @@ function tbt_access_course_save() {
 		'posts'       => $posts,
 		'collections' => $cols,
 		'exclusive'   => $excl,
+		'url'         => '' !== $url_raw && '' === $url ? $url_raw : $url,
 	);
 
 	if ( $problems ) {
