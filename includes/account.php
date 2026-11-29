@@ -213,8 +213,20 @@ function tbt_access_account_text( $key = null ) {
  * @return string
  */
 function tbt_access_account_frame() {
-	$top  = '';
-	$body = do_shortcode( '[woocommerce_my_account]' );
+	$top = '';
+
+	tbt_access_account_rendering( true );
+
+	try {
+		$body = do_shortcode( '[woocommerce_my_account]' );
+	} finally {
+		tbt_access_account_rendering( false );
+	}
+
+	// 0.7.1: our own layout class (menu + content) instead of a :has()
+	// selector; absent when WooCommerce renders something without the menu
+	// (e.g. its confirm-email form).
+	$layout = str_contains( (string) $body, 'tbt-acct-nav' ) ? ' tbt-acct-layout' : '';
 
 	try {
 		if ( function_exists( 'tbt_shop_frame_top' ) ) {
@@ -224,7 +236,49 @@ function tbt_access_account_frame() {
 		tbt_access_log( 'account frame failed: ' . $e->getMessage() );
 	}
 
-	return '<div class="tbt-shop-frame tbt-account">' . $top . '<div class="tbt-shop-body">' . $body . '</div></div>';
+	return '<div class="tbt-shop-frame tbt-account">' . $top . '<div class="tbt-shop-body' . $layout . '">' . $body . '</div></div>';
+}
+
+/**
+ * Whether our frame is rendering the account right now (get), or set it.
+ *
+ * @param bool|null $set New state, or null to read.
+ * @return bool
+ */
+function tbt_access_account_rendering( $set = null ) {
+	static $on = false;
+
+	if ( null !== $set ) {
+		$on = (bool) $set;
+	}
+
+	return $on;
+}
+
+add_filter( 'pre_do_shortcode_tag', 'tbt_access_account_block_page_shortcodes', 10, 2 );
+
+/**
+ * 0.7.1: on the signed-in account screen, the page's own [woocommerce_my_account]
+ * and [plugin_delete_me] (in its Divi code module) must not run. The page
+ * content goes through do_shortcode (priority 11) before our the_content
+ * filter (999) replaces it; that first render printed WooCommerce's notices
+ * and emptied the queue, so our frame showed none. Only our frame renders
+ * them now. Signed-out screens (0.2.0) are not affected.
+ *
+ * @param false|string $output Short-circuit value.
+ * @param string       $tag    Shortcode tag.
+ * @return false|string
+ */
+function tbt_access_account_block_page_shortcodes( $output, $tag ) {
+	if ( false !== $output || ! in_array( $tag, array( 'woocommerce_my_account', 'plugin_delete_me' ), true ) ) {
+		return $output;
+	}
+
+	if ( tbt_access_account_rendering() || ! tbt_access_is_account_screen() ) {
+		return $output;
+	}
+
+	return '';
 }
 
 /**

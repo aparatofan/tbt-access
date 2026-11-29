@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.1 — 2026-11-29
+
+Fixes after testing 0.7.0 live. No data changes; no files renamed.
+
+- **WooCommerce notices on My account again** (`includes/account.php`). The page's Divi code module holds `[woocommerce_my_account]` and `[plugin_delete_me]`. `the_content` ran them first (do_shortcode, priority 11), which printed the notices and emptied the queue; our filter (999) then threw that output away and rendered the account a second time with no notices, so saving "Dane konta i hasło" / "Dane do faktury" showed neither the green success nor the red errors. Now, on the signed-in account screen, `pre_do_shortcode_tag` returns `''` for those two shortcodes unless our frame is rendering them (`tbt_access_account_rendering()` flag). Signed-out screens (0.2.0) are unchanged (same output as 0.7.0).
+- **Sticky menu under Divi's fixed header** (`assets/tbt-account.js`, `assets/tbt-account.css`). The script measures what is fixed at the top (`#wpadminbar`, `#top-header`, `#main-header`, `.et-l--header`), sets `--tbt-acct-sticky-top` to its bottom + 16 px, and re-measures on scroll and resize (Divi shrinks its header on scroll). Without JS the 0.7.0 fallback stays (24 px, 104 px with `et_fixed_nav`).
+- **Menu below 861 px is one horizontal scrolling row above the content** (A1). The layout is now mobile-first and no longer relies on `:has()`: PHP adds `tbt-acct-layout` to `.tbt-shop-body` when the menu is printed; up to 860 px the account is one column with the menu as a single row (no group labels, active item underlined); from 861 px the 240 px sticky column. Display, direction, width and position carry `!important` against Divi's and WooCommerce's account styles (floated 30 % / 68 % columns).
+
+After deploy (Mariusz): merge, then LiteSpeed Cache → Toolbox → **Purge All** and Ctrl+F5.
+
 ## 0.7.0 — 2026-11-29
 
 "Moje konto" in TBT style and in Polish, for signed-in users (prototype `specs/TBT-Access-0.7.0-PROTOTYPE.html`, Phase 0 `specs/TBT-Access-0.7.0-PHASE0.md`). No option, meta or table changes; one new transient (`tbt_access_account_links`). No keys or files renamed. Data from TBT Students, Results and Points is read-only; every call is guarded (`class_exists()` / `method_exists()` + `try/catch`), so a missing plugin only hides its card. Grants, access rules, the shop and the signed-out screens are unchanged.
