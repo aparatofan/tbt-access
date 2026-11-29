@@ -407,7 +407,8 @@ body.tbt-shop .tbt-shop-kicker {
 }
 
 body.tbt-shop .tbt-shop-h2,
-body.tbt-shop.tbt-shop--product div.product h2.tbt-shop-h2 {
+body.tbt-shop.tbt-shop--product div.product h2.tbt-shop-h2,
+body.tbt-shop.tbt-shop--product div.product h1.tbt-shop-h2 {
 	margin: 4px 0 10px;
 	padding: 0;
 	font-family: var(--tbt-shop-content);
@@ -2317,6 +2318,20 @@ body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h3::before {
 }
 
 /* Text -------------------------------------------------------------------- */
+
+/* Roboto Slab Light (300) for running text, as on the Course Card page. */
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc,
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-buy__short,
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-buy__short p {
+	font-family: var(--tbt-shop-content);
+	font-weight: 300;
+	line-height: 1.6;
+}
+
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-buy__short strong {
+	font-weight: 700;
+	color: var(--tbt-shop-blue);
+}
 
 body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc strong,
 body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc b {

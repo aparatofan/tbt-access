@@ -9,6 +9,8 @@ Course product descriptions in the Course Card style (reference: `/better-conver
 - **Accent per course:** terracotta `#C8553D` by default; wrap the description in `<div class="tbt-course" style="--tbt-course-accent:#…">` to change it. A description with that wrapper also runs full width under the gallery and buy card (desktop); other products keep the two-column layout.
 - Lines and bars grow on scroll where the browser supports scroll-driven animations; otherwise, and with reduced motion, they are drawn in full.
 - Headings inside course descriptions are capitals on purpose (overrides the shop's sentence-case rule only there).
+- **Product pages: no blue header bar.** The product image and the buy card already name the product; the buy card title is now the page's `h1` (`includes/shop.php`, `tbt_shop_frame_top()` gets `'bar' => false` on product pages; cart, checkout and account keep the bar). Breadcrumbs stay.
+- **Roboto Slab Light (300)** for the long description and the short description in the buy card (short description was Roboto); bold stays 700, in TBT blue. The shop's Google Fonts request now includes Roboto Slab 300.
 
 After deploy (Mariusz): merge, then LiteSpeed Cache → Toolbox → **Purge All** and Ctrl+F5.
 
