@@ -2531,7 +2531,27 @@ body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts dd 
 	}
 
 	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc {
+		font-size: 15px;
 		line-height: 1.55;
+	}
+
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h2 + p,
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-hero + p {
+		font-size: 16px;
+	}
+
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc ul > li {
+		padding: 20px 18px 18px !important;
+		font-size: 14px;
+		line-height: 1.5;
+	}
+
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc ul > li > strong:first-child {
+		font-size: 16px;
+	}
+
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h3 {
+		font-size: 18px !important;
 	}
 }
 

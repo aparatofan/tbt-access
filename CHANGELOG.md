@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.7 — 2026-11-29
+
+Course product descriptions in the Course Card style (reference: `/better-conversations-at-work/`). CSS only (`assets/tbt-shop.css`, new block at the end); no PHP, no new options.
+
+- **Plain HTML is styled automatically** inside `.tbt-shop-desc` on product pages: `h2` blue capitals with a blue → accent underline that draws itself, `h3` blue capitals with a growing side bar, `ul` as numbered cards (01, 02 …) with a blue → accent top bar (a `<strong>` at the start of an item is the card title), `strong` TBT blue, `em` accent.
+- **Optional blocks:** `figure.tbt-course-hero` (wide illustration), `dl.tbt-course-facts` (label/value strip with growing lines: `<div><dt>Lekcje</dt><dd>10 gotowych lekcji</dd></div>`), `p.tbt-course-note`.
+- **Accent per course:** terracotta `#C8553D` by default; wrap the description in `<div class="tbt-course" style="--tbt-course-accent:#…">` to change it. A description with that wrapper also runs full width under the gallery and buy card (desktop); other products keep the two-column layout.
+- Lines and bars grow on scroll where the browser supports scroll-driven animations; otherwise, and with reduced motion, they are drawn in full.
+- Headings inside course descriptions are capitals on purpose (overrides the shop's sentence-case rule only there).
+
+After deploy (Mariusz): merge, then LiteSpeed Cache → Toolbox → **Purge All** and Ctrl+F5.
+
 ## 0.7.6 — 2026-11-29
 
 The two missing tile images. No files renamed; one new option (`tbt_access_course_images_seeded_2`).
