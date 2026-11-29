@@ -771,6 +771,44 @@ body.tbt-account .tbt-acct-student__name {
 	font: 500 calc(var(--tbt-fs-body) - 1px) var(--tbt-shop-ui);
 }
 
+/* 0.7.3: the whole tile links to "Moi uczniowie" (when the page exists).
+   The link fills the tile; the coloured left stripe stays on the <li>. */
+body.tbt-account .tbt-acct-student--link {
+	padding: 0;
+	background: #FFFFFF;
+	transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-student__link {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+	padding: 10px 14px;
+	border-radius: 8px;
+	color: var(--tbt-shop-ink);
+	text-decoration: none;
+}
+
+body.tbt-account .tbt-acct-student--link:hover,
+body.tbt-account .tbt-acct-student--link:focus-within {
+	transform: translateY(-2px);
+	border-top-color: #B9CCE8;
+	border-right-color: #B9CCE8;
+	border-bottom-color: #B9CCE8;
+	box-shadow: 0 8px 22px rgba(24, 56, 96, .10);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-student__link:hover .tbt-acct-student__name {
+	color: var(--tbt-shop-blue);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-student__link:focus-visible {
+	outline: 3px solid rgba(8, 86, 201, .35);
+	outline-offset: 2px;
+}
+
 body.tbt-account .tbt-shop-frame .tbt-acct-students__line {
 	margin-top: 12px;
 }
@@ -1177,7 +1215,14 @@ body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-col
 @media (prefers-reduced-motion: reduce) {
 	body.tbt-account .tbt-acct-bar__fill,
 	body.tbt-account .tbt-acct-bar__value,
-	body.tbt-account .tbt-shop-frame .tbt-acct-tile {
+	body.tbt-account .tbt-shop-frame .tbt-acct-tile,
+	body.tbt-account .tbt-acct-student--link {
 		transition: none !important;
+	}
+
+	body.tbt-account .tbt-shop-frame a.tbt-acct-tile:hover,
+	body.tbt-account .tbt-acct-student--link:hover,
+	body.tbt-account .tbt-acct-student--link:focus-within {
+		transform: none;
 	}
 }

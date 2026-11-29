@@ -147,6 +147,7 @@ function tbt_access_account_text( $key = null ) {
 			// Students.
 			'students_title'     => 'Moi uczniowie',
 			'students_all'       => 'Zobacz wszystkich →',
+			'students_open'      => '%s – otwórz Moi uczniowie',
 			'students_line'      => 'Ostatnio dodani. Poziomy i profile ustawiasz na stronie „Moi uczniowie”.',
 
 			// Orders.

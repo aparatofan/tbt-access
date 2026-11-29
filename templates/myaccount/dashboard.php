@@ -183,9 +183,16 @@ $tbt_stu  = $tbt_data['students'];
 			</div>
 			<ul class="tbt-acct-students">
 				<?php foreach ( $tbt_stu['list'] as $tbt_s ) : ?>
-					<li class="tbt-acct-student tbt-acct-student--c<?php echo (int) $tbt_s['colour']; ?>">
+					<?php $tbt_link = '' !== $tbt_stu['all_url']; ?>
+					<li class="tbt-acct-student tbt-acct-student--c<?php echo (int) $tbt_s['colour']; ?><?php echo $tbt_link ? ' tbt-acct-student--link' : ''; ?>">
+						<?php if ( $tbt_link ) : ?>
+							<a class="tbt-acct-student__link" href="<?php echo esc_url( $tbt_stu['all_url'] ); ?>" aria-label="<?php echo esc_attr( sprintf( $tbt_t( 'students_open' ), $tbt_s['name'] ) ); ?>">
+						<?php endif; ?>
 						<span class="tbt-acct-student__name"><?php echo esc_html( $tbt_s['name'] ); ?></span>
 						<span class="tbt-acct-pill tbt-acct-pill--mono"><?php echo esc_html( $tbt_s['level'] ); ?></span>
+						<?php if ( $tbt_link ) : ?>
+							</a>
+						<?php endif; ?>
 					</li>
 				<?php endforeach; ?>
 			</ul>
