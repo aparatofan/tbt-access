@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.4 — 2026-11-29
+
+Course tiles on "Moje konto" lead to the right pages. No files renamed; one new field in the course record (`url`, additive) and one new option (`tbt_access_course_urls_seeded`).
+
+- **Course page URL** (`includes/courses.php`). New field on **Users → TBT Access courses → Edit course**: where the "Moje kursy" tile ("Przejdź do kursu →") leads. When set, `tbt_access_course_url()` returns it before the automatic guess (product page for a collection course, else the first category). Empty = the 0.7.3 behaviour. Must be http(s); a bad value shows an error and is not saved.
+- **One-time fill on deploy.** Empty URLs are set once: Cała biblioteka → `/vip/`, Personal Productivity → `/personal_development/personal-productivity/`, Man and Society → `/general_interest/man-and-society/`, English for Graphic Designers → `/english-for-graphic-designers/` (by key); Lessons with Lucy → `/lessons-with-lucy/`, Private eyes only → `/private-eyes-only/` (by course name). Runs once (`tbt_access_course_urls_seeded`), never overwrites a URL already set.
+- The same URL is used wherever `tbt_access_course_url()` was used: the account tiles, and the shop's "start the course" link for courses that are not collection courses. Collection courses still start at their first lesson.
+
+After deploy (Mariusz): merge, then LiteSpeed Cache → Toolbox → **Purge All** and Ctrl+F5. Check the six links on Users → TBT Access courses (edit each course); any course whose name didn't match is left empty — paste its URL there.
+
 ## 0.7.3 — 2026-11-29
 
 Clickable student tiles on the teacher's dashboard. No data changes; no files renamed.
