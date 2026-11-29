@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2 — 2026-11-29
+
+Two menu fixes after testing 0.7.1 live. No data changes; no files renamed.
+
+- **Menu row height below 861 px** (`assets/tbt-account.css`). The site's own CSS gives `nav` `flex: 0 0 260px`; inside the one-column account layout (`flex-direction: column`) that basis became the row's height (260 px, links in the middle). The menu now has `flex: none !important` (basis auto), so the row is as tall as its links.
+- **No sticky menu** (`assets/tbt-account.css`, `assets/tbt-account.js`). Divi sets `overflow-x: hidden` on `html` and `body`, which makes `body` the scroll container, so `position: sticky` never worked and the menu scrolled under `#main-header`. The menu is now static at every width; the 0.7.1 script that measured the fixed header and the sticky variables (`--tbt-acct-sticky*`) are removed.
+
+After deploy (Mariusz): merge, then LiteSpeed Cache → Toolbox → **Purge All** and Ctrl+F5.
+
 ## 0.7.1 — 2026-11-29
 
 Fixes after testing 0.7.0 live. No data changes; no files renamed.
