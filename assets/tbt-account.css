@@ -1,0 +1,1160 @@
+/* ==========================================================================
+   TBT Access 0.7.0 — signed-in "Moje konto". Loaded only there, after
+   tbt-shop.css (body.tbt-shop.tbt-shop--account.tbt-account).
+
+   tbt-shop.css gives the frame, width and size tokens, header bar, pill
+   buttons, inputs and notices. This file adds the menu + content layout,
+   the dashboard cards, the order / download lists, the forms and the
+   delete panel. Classes are prefixed tbt-acct-.
+
+   Divi's WooCommerce account styles (floated 30 % / 68 % columns, list
+   bullets, orange notices) are overridden here only, so they carry
+   !important where Divi uses it.
+   ========================================================================== */
+
+body.tbt-account {
+	--tbt-acct-err: var(--tbt-shop-error, #C62828);
+	--tbt-acct-err-dark: #9F1F1F;
+	--tbt-acct-le: #660000;
+	--tbt-acct-gi: #663366;
+	--tbt-acct-pd: #006600;
+	--tbt-acct-sticky: 24px;
+}
+
+body.tbt-account.et_fixed_nav {
+	--tbt-acct-sticky: 104px;
+}
+
+body.tbt-account.admin-bar {
+	--tbt-acct-sticky-bar: 32px;
+}
+
+/* Small shared bits --------------------------------------------------------- */
+
+body.tbt-account .tbt-acct-sr,
+body.tbt-account .tbt-account .screen-reader-text {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	padding: 0 !important;
+	margin: -1px !important;
+	overflow: hidden !important;
+	clip: rect(0, 0, 0, 0) !important;
+	white-space: nowrap !important;
+	border: 0 !important;
+}
+
+body.tbt-account .tbt-acct-muted {
+	color: var(--tbt-shop-muted);
+}
+
+body.tbt-account .tbt-acct-small {
+	font-size: var(--tbt-fs-small);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-h2 {
+	font: 700 var(--tbt-fs-h3)/1.3 var(--tbt-shop-content);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-h3 {
+	font: 700 calc(var(--tbt-fs-body) + 3px)/1.3 var(--tbt-shop-content);
+	color: var(--tbt-shop-ink);
+}
+
+body.tbt-account .tbt-acct-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 6px 16px;
+	margin: 0 0 14px;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-link {
+	font: 500 calc(var(--tbt-fs-body) - 1px) var(--tbt-shop-ui);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-link:hover {
+	text-decoration: underline;
+}
+
+body.tbt-account .tbt-acct-card {
+	padding: var(--tbt-pad-card);
+	border: 1px solid var(--tbt-shop-border);
+	border-radius: 14px;
+	background: #FFFFFF;
+}
+
+body.tbt-account .tbt-acct-acts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+body.tbt-account .tbt-acct-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 10px;
+	border: 1px solid var(--tbt-shop-border);
+	border-radius: 999px;
+	background: #FFFFFF;
+	color: var(--tbt-shop-muted);
+	font: 500 12px/1.5 var(--tbt-shop-ui);
+	letter-spacing: .03em;
+	white-space: nowrap;
+}
+
+body.tbt-account .tbt-acct-pill--ok {
+	border-color: var(--tbt-shop-ok-line);
+	background: var(--tbt-shop-ok-bg);
+	color: var(--tbt-shop-ok);
+}
+
+body.tbt-account .tbt-acct-pill--blue {
+	border-color: #C7DAF7;
+	background: var(--tbt-shop-info-bg);
+	color: var(--tbt-shop-blue);
+}
+
+body.tbt-account .tbt-acct-pill--error {
+	border-color: var(--tbt-shop-error-line);
+	background: var(--tbt-shop-error-bg);
+	color: var(--tbt-shop-error);
+}
+
+body.tbt-account .tbt-acct-pill--mono {
+	font-family: var(--tbt-shop-identity);
+}
+
+body.tbt-account .tbt-acct-empty {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px 24px;
+	padding: var(--tbt-pad-card);
+	border: 1px dashed #B9CCE8;
+	border-radius: 14px;
+	background: #FAFCFF;
+}
+
+body.tbt-account .tbt-acct-empty .tbt-acct-muted {
+	margin-top: 4px;
+}
+
+/* Notices: our own (platform access) and WooCommerce's, with a left bar. -- */
+
+body.tbt-account .tbt-acct-notice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 16px;
+	padding: 14px 18px;
+	border: 1px solid var(--tbt-shop-border);
+	border-left: 4px solid var(--tbt-shop-blue);
+	border-radius: 12px;
+	background: var(--tbt-shop-info-bg);
+	font-size: var(--tbt-fs-body);
+}
+
+body.tbt-account .tbt-acct-notice--error {
+	border-left-color: var(--tbt-acct-err);
+	background: var(--tbt-shop-error-bg);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-notice a {
+	font-weight: 600;
+}
+
+body.tbt-account .woocommerce-message,
+body.tbt-account .woocommerce-info,
+body.tbt-account .woocommerce-error {
+	border-left: 4px solid var(--tbt-shop-blue) !important;
+}
+
+body.tbt-account .woocommerce-message {
+	border-left-color: var(--tbt-shop-ok) !important;
+}
+
+body.tbt-account .woocommerce-error {
+	border-left-color: var(--tbt-acct-err) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Layout: menu 240 px on the left (sticky from 861 px), content on the right
+   -------------------------------------------------------------------------- */
+
+body.tbt-account .tbt-shop-frame .woocommerce:has(> .woocommerce-MyAccount-navigation) {
+	display: grid;
+	grid-template-columns: 240px minmax(0, 1fr);
+	gap: calc(32px * var(--tbt-step));
+	align-items: start;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce::before,
+body.tbt-account .tbt-shop-frame .woocommerce::after {
+	display: none !important;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-navigation,
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content {
+	float: none !important;
+	width: auto !important;
+	margin: 0 !important;
+	padding: 0;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content {
+	display: flex;
+	flex-direction: column;
+	gap: calc(28px * var(--tbt-step));
+	min-width: 0;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content > .woocommerce-notices-wrapper:empty {
+	display: none;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-message,
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-info,
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-error {
+	margin: 0 !important;
+}
+
+/* Menu ---------------------------------------------------------------------- */
+
+body.tbt-account .tbt-acct-nav {
+	position: sticky;
+	top: calc(var(--tbt-acct-sticky) + var(--tbt-acct-sticky-bar, 0px));
+	padding: 10px !important;
+	border: 1px solid var(--tbt-shop-border);
+	border-radius: 14px;
+	background: #FFFFFF;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-nav__group {
+	padding: 12px 12px 6px;
+	color: var(--tbt-shop-muted);
+	font: 500 12px/1.3 var(--tbt-shop-ui);
+	letter-spacing: .12em;
+	text-transform: uppercase;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-nav__group:first-child {
+	padding-top: 6px;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-nav__link {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 42px;
+	padding: 8px 12px;
+	border-radius: 10px;
+	color: var(--tbt-shop-ink);
+	font: 500 calc(var(--tbt-fs-body) - 1px)/1.3 var(--tbt-shop-ui);
+	text-decoration: none;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-nav__link:hover {
+	background: #F8FAFE;
+	color: var(--tbt-shop-blue);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-nav__link[aria-current="page"] {
+	background: var(--tbt-shop-info-bg);
+	color: var(--tbt-shop-blue);
+	box-shadow: inset 3px 0 0 var(--tbt-shop-blue);
+}
+
+body.tbt-account .tbt-acct-nav__link .tbt-acct-icon {
+	flex: none;
+	color: var(--tbt-shop-muted);
+}
+
+body.tbt-account .tbt-acct-nav__link:hover .tbt-acct-icon,
+body.tbt-account .tbt-acct-nav__link[aria-current="page"] .tbt-acct-icon {
+	color: var(--tbt-shop-blue);
+}
+
+body.tbt-account .tbt-acct-nav__ext {
+	margin-left: auto;
+	color: var(--tbt-shop-muted);
+	font-size: 13px;
+}
+
+body.tbt-account .tbt-acct-nav__sep {
+	height: 0;
+	margin: 8px 4px;
+	border: 0;
+	border-top: 1px solid var(--tbt-shop-border);
+	background: none;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-nav__link--out {
+	color: var(--tbt-shop-muted);
+}
+
+@media (max-width: 860px) {
+	body.tbt-account .tbt-shop-frame .woocommerce:has(> .woocommerce-MyAccount-navigation) {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 20px;
+	}
+
+	body.tbt-account .tbt-acct-nav {
+		position: static;
+		display: flex;
+		gap: 4px;
+		overflow-x: auto;
+		padding: 6px !important;
+		scrollbar-width: thin;
+	}
+
+	body.tbt-account .tbt-shop-frame .tbt-acct-nav__group,
+	body.tbt-account .tbt-acct-nav__sep,
+	body.tbt-account .tbt-acct-nav__ext {
+		display: none;
+	}
+
+	body.tbt-account .tbt-shop-frame .tbt-acct-nav__link {
+		flex: none;
+		min-height: 40px;
+		white-space: nowrap;
+	}
+
+	body.tbt-account .tbt-shop-frame .tbt-acct-nav__link[aria-current="page"] {
+		box-shadow: inset 0 -3px 0 var(--tbt-shop-blue);
+	}
+}
+
+/* --------------------------------------------------------------------------
+   Dashboard
+   -------------------------------------------------------------------------- */
+
+body.tbt-account .tbt-acct-dash {
+	display: flex;
+	flex-direction: column;
+	gap: calc(28px * var(--tbt-step));
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-hello__title {
+	font: 700 calc(var(--tbt-fs-h3) + 2px)/1.3 var(--tbt-shop-content);
+}
+
+body.tbt-account .tbt-acct-hello .tbt-acct-muted {
+	margin-top: 4px;
+}
+
+/* Moje kursy: tiles */
+
+body.tbt-account .tbt-acct-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	gap: 18px;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-tile {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: 1px solid var(--tbt-shop-border);
+	border-radius: 14px;
+	background: #FFFFFF;
+	color: inherit;
+	text-decoration: none;
+	transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+
+body.tbt-account .tbt-shop-frame a.tbt-acct-tile:hover {
+	transform: translateY(-2px);
+	border-color: #B9CCE8;
+	box-shadow: 0 8px 22px rgba(24, 56, 96, .10);
+}
+
+body.tbt-account .tbt-acct-tile__media {
+	display: block;
+	position: relative;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	background: var(--tbt-shop-input);
+}
+
+body.tbt-account .tbt-acct-tile__media img.tbt-acct-tile__img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	object-fit: cover;
+}
+
+body.tbt-account .tbt-acct-tile__media--tree {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: linear-gradient(135deg, #0856C9 0%, #6F9EE2 100%);
+}
+
+body.tbt-account .tbt-acct-tile__media img.tbt-acct-tile__tree {
+	width: 42%;
+	height: auto;
+	opacity: .95;
+}
+
+body.tbt-account .tbt-acct-tile__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 6px;
+	padding: 14px 16px 16px;
+}
+
+body.tbt-account .tbt-acct-tile__name {
+	font: 700 calc(var(--tbt-fs-body) + 2px)/1.3 var(--tbt-shop-content);
+	color: var(--tbt-shop-ink);
+}
+
+body.tbt-account .tbt-acct-tile__meta {
+	color: var(--tbt-shop-muted);
+	font-size: var(--tbt-fs-small);
+}
+
+body.tbt-account .tbt-acct-tile__go {
+	margin-top: auto;
+	padding-top: 8px;
+	color: var(--tbt-shop-blue);
+	font: 600 calc(var(--tbt-fs-body) - 1px) var(--tbt-shop-ui);
+}
+
+/* Mój poziom */
+
+body.tbt-account .tbt-acct-level .tbt-acct-head {
+	margin-bottom: 4px;
+}
+
+body.tbt-account .tbt-acct-level__top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 22px;
+	margin: 10px 0 24px;
+}
+
+body.tbt-account .tbt-acct-badge {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 96px;
+	height: 96px;
+	border-radius: 50%;
+	background: var(--tbt-shop-blue);
+	color: #FFFFFF;
+	box-shadow: 0 6px 18px rgba(8, 86, 201, .25);
+}
+
+body.tbt-account .tbt-acct-badge b {
+	font: 700 28px/1 var(--tbt-shop-identity);
+	letter-spacing: .02em;
+}
+
+body.tbt-account .tbt-acct-badge span {
+	margin-top: 5px;
+	font: 400 11px/1.2 var(--tbt-shop-ui);
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	opacity: .85;
+}
+
+body.tbt-account .tbt-acct-level__text {
+	flex: 1 1 300px;
+	max-width: 62ch;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-level__name {
+	font: 700 calc(var(--tbt-fs-body) + 2px)/1.3 var(--tbt-shop-content);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-level__desc {
+	margin-top: 4px;
+	font: 400 var(--tbt-fs-body)/1.55 var(--tbt-shop-content);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-level__near {
+	margin-top: 6px;
+	color: var(--tbt-shop-ok);
+	font-size: var(--tbt-fs-small);
+	font-weight: 500;
+}
+
+body.tbt-account .tbt-acct-bars {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+body.tbt-account .tbt-acct-bar,
+body.tbt-account .tbt-acct-scale {
+	display: grid;
+	position: relative;
+	grid-template-columns: 170px minmax(0, 1fr) 52px;
+	gap: 12px;
+	align-items: center;
+}
+
+body.tbt-account .tbt-acct-bar__label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font: 500 calc(var(--tbt-fs-body) - 1px) var(--tbt-shop-ui);
+}
+
+body.tbt-account .tbt-acct-bar__label .tbt-acct-icon {
+	flex: none;
+	color: var(--tbt-shop-blue);
+}
+
+body.tbt-account .tbt-acct-bar__track {
+	position: relative;
+	display: block;
+	height: 14px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: var(--tbt-shop-input);
+}
+
+body.tbt-account .tbt-acct-bar__fill {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: var(--w);
+	border-radius: 999px;
+	background: linear-gradient(90deg, #6F9EE2, #0856C9);
+}
+
+body.tbt-account .tbt-acct-bar__value {
+	font: 700 calc(var(--tbt-fs-body) - 1px) var(--tbt-shop-identity);
+	text-align: right;
+}
+
+body.tbt-account .tbt-acct-bar--none .tbt-acct-bar__label {
+	color: var(--tbt-shop-muted);
+}
+
+body.tbt-account .tbt-acct-bar--none .tbt-acct-bar__label .tbt-acct-icon {
+	color: #98A2B3;
+}
+
+body.tbt-account .tbt-acct-bar--none .tbt-acct-bar__value {
+	color: var(--tbt-shop-muted);
+	font: 400 var(--tbt-fs-small) var(--tbt-shop-ui);
+}
+
+/* With JS: start empty, grow when the script adds .is-grown. */
+/* The transition sits on the grown state only, so dropping to 0 when the
+   script starts is instant (no shrink before the grow). */
+body.tbt-account .tbt-account--js .tbt-acct-bar__fill {
+	width: 0;
+}
+
+body.tbt-account .tbt-account--js .tbt-acct-bar.is-grown .tbt-acct-bar__fill {
+	width: var(--w);
+	transition: width 1.1s cubic-bezier(.22, 1, .36, 1);
+}
+
+body.tbt-account .tbt-account--js .tbt-acct-bar:not(.tbt-acct-bar--none) .tbt-acct-bar__value {
+	opacity: 0;
+	transition: opacity .4s ease .9s;
+}
+
+body.tbt-account .tbt-account--js .tbt-acct-bar.is-grown .tbt-acct-bar__value {
+	opacity: 1;
+}
+
+body.tbt-account .tbt-acct-scale {
+	margin-top: 4px;
+}
+
+body.tbt-account .tbt-acct-scale__ticks {
+	position: relative;
+	display: block;
+	height: 18px;
+	color: var(--tbt-shop-muted);
+	font: 500 11px var(--tbt-shop-identity);
+}
+
+body.tbt-account .tbt-acct-scale__ticks span {
+	position: absolute;
+	top: 0;
+	transform: translateX(-100%);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-level__foot {
+	margin-top: 16px;
+	color: var(--tbt-shop-muted);
+	font-size: var(--tbt-fs-small);
+}
+
+/* Moje wyniki | Moje punkty */
+
+body.tbt-account .tbt-acct-duo {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+	gap: 24px;
+	align-items: stretch;
+}
+
+body.tbt-account .tbt-acct-duo--single {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 1000px) {
+	body.tbt-account .tbt-acct-duo {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-results {
+	overflow: hidden;
+	border: 1px solid var(--tbt-shop-border);
+	border-radius: 12px;
+	list-style: none;
+}
+
+body.tbt-account .tbt-acct-results li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 4px 16px;
+	align-items: center;
+	margin: 0;
+	padding: 12px 16px;
+	border-top: 1px solid var(--tbt-shop-border);
+	list-style: none;
+}
+
+body.tbt-account .tbt-acct-results li:first-child {
+	border-top: 0;
+}
+
+body.tbt-account .tbt-acct-results__title {
+	font: 400 var(--tbt-fs-body)/1.35 var(--tbt-shop-content);
+}
+
+body.tbt-account .tbt-acct-results__score {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	font: 700 calc(var(--tbt-fs-body) - 1px) var(--tbt-shop-identity);
+	white-space: nowrap;
+}
+
+body.tbt-account .tbt-acct-results__score--done {
+	color: var(--tbt-shop-ok);
+	font: 500 var(--tbt-fs-small) var(--tbt-shop-ui);
+}
+
+body.tbt-account .tbt-acct-results__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+	color: var(--tbt-shop-muted);
+	font-size: var(--tbt-fs-small);
+}
+
+body.tbt-account .tbt-acct-points {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-points__num {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin: 6px 0 4px;
+}
+
+body.tbt-account .tbt-acct-points__num b {
+	color: var(--tbt-shop-blue);
+	font: 700 48px/1 var(--tbt-shop-identity);
+	font-variant-numeric: tabular-nums;
+}
+
+body.tbt-account .tbt-acct-points__num span {
+	color: var(--tbt-shop-muted);
+	font: 500 var(--tbt-fs-body) var(--tbt-shop-ui);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-points__week {
+	display: inline-flex;
+	align-self: flex-start;
+	align-items: baseline;
+	gap: 6px;
+	margin-top: 14px;
+	padding: 6px 14px;
+	border: 1px solid var(--tbt-shop-ok-line);
+	border-radius: 999px;
+	background: var(--tbt-shop-ok-bg);
+	color: var(--tbt-shop-ok);
+	font-size: calc(var(--tbt-fs-body) - 1px);
+}
+
+body.tbt-account .tbt-acct-points__week b {
+	font: 700 var(--tbt-fs-body) var(--tbt-shop-identity);
+}
+
+body.tbt-account .tbt-acct-points__acts {
+	margin-top: auto;
+	padding-top: 18px;
+}
+
+/* Moi uczniowie */
+
+body.tbt-account .tbt-acct-count {
+	color: var(--tbt-shop-muted);
+	font: 500 calc(var(--tbt-fs-body) - 1px) var(--tbt-shop-ui);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-students {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 10px;
+	list-style: none;
+}
+
+body.tbt-account .tbt-acct-student {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0;
+	padding: 10px 14px;
+	border: 1px solid var(--tbt-shop-border);
+	border-left: 4px solid var(--tbt-acct-le);
+	border-radius: 12px;
+	list-style: none;
+}
+
+body.tbt-account .tbt-acct-student--c2 {
+	border-left-color: var(--tbt-acct-gi);
+}
+
+body.tbt-account .tbt-acct-student--c3 {
+	border-left-color: var(--tbt-acct-pd);
+}
+
+body.tbt-account .tbt-acct-student__name {
+	flex: 1;
+	font: 500 calc(var(--tbt-fs-body) - 1px) var(--tbt-shop-ui);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-students__line {
+	margin-top: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   Zamówienia, Pobrania
+   -------------------------------------------------------------------------- */
+
+body.tbt-account .tbt-shop-frame .tbt-acct-orders {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	list-style: none;
+}
+
+body.tbt-account .tbt-acct-order {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	gap: 6px 22px;
+	align-items: center;
+	margin: 0;
+	padding: 16px 20px;
+	border: 1px solid var(--tbt-shop-border);
+	border-radius: 14px;
+	list-style: none;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-order__no {
+	color: var(--tbt-shop-muted);
+	font: 500 var(--tbt-fs-small) var(--tbt-shop-identity);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-order__what {
+	font: 700 calc(var(--tbt-fs-body) + 1px)/1.35 var(--tbt-shop-content);
+}
+
+body.tbt-account .tbt-acct-order__side {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4px;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-order__sum {
+	font: 700 calc(var(--tbt-fs-body) + 2px) var(--tbt-shop-ui);
+	white-space: nowrap;
+}
+
+body.tbt-account .tbt-acct-order__acts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: flex-end;
+}
+
+@media (max-width: 700px) {
+	body.tbt-account .tbt-acct-order {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	body.tbt-account .tbt-acct-order__acts {
+		grid-column: 1 / -1;
+		justify-content: flex-start;
+	}
+}
+
+body.tbt-account .tbt-acct-pagination {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-list {
+	overflow: hidden;
+	border: 1px solid var(--tbt-shop-border);
+	border-radius: 12px;
+	list-style: none;
+}
+
+body.tbt-account .tbt-acct-list li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin: 0;
+	padding: 14px 18px;
+	border-top: 1px solid var(--tbt-shop-border);
+	list-style: none;
+}
+
+body.tbt-account .tbt-acct-list li:first-child {
+	border-top: 0;
+}
+
+body.tbt-account .tbt-acct-downloads__what {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Forms: Dane do faktury, Dane konta i hasło
+   -------------------------------------------------------------------------- */
+
+body.tbt-account .tbt-acct-intro .tbt-acct-muted {
+	margin-top: 4px;
+}
+
+body.tbt-account .tbt-acct-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 16px 18px;
+}
+
+body.tbt-account .tbt-acct-grid > .form-row {
+	float: none !important;
+	width: auto !important;
+	margin: 0 !important;
+	padding: 0 !important;
+}
+
+body.tbt-account .tbt-acct-grid > .form-row-wide,
+body.tbt-account .tbt-acct-grid > .form-row:not(.form-row-first):not(.form-row-last) {
+	grid-column: 1 / -1;
+}
+
+body.tbt-account .tbt-acct-grid > .clear {
+	display: none;
+}
+
+/* Only Poland is allowed: WooCommerce prints the country as fixed text with
+   a hidden input; the row adds nothing here. */
+body.tbt-account .tbt-acct-address #billing_country_field:has(input[type="hidden"]) {
+	display: none;
+}
+
+body.tbt-account .tbt-acct-form label {
+	display: block;
+	margin: 0 0 6px;
+	color: var(--tbt-shop-ink);
+	font: 500 var(--tbt-fs-small)/1.4 var(--tbt-shop-ui);
+	font-style: normal;
+}
+
+body.tbt-account .tbt-acct-form label .required {
+	color: var(--tbt-shop-error);
+	text-decoration: none;
+	border: 0;
+}
+
+body.tbt-account .tbt-acct-form label .optional {
+	color: var(--tbt-shop-muted);
+	font-weight: 400;
+}
+
+body.tbt-account .tbt-acct-form .woocommerce-input-wrapper {
+	display: block;
+}
+
+body.tbt-account .tbt-acct-form em,
+body.tbt-account .tbt-acct-form .description {
+	font-style: normal;
+}
+
+body.tbt-account .tbt-acct-hint {
+	display: block;
+	margin-top: 5px;
+	color: var(--tbt-shop-muted);
+	font-size: 13px;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-form__title {
+	margin-bottom: 14px;
+}
+
+body.tbt-account .tbt-acct-fieldset {
+	margin: 26px 0 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+
+body.tbt-account .tbt-acct-fieldset legend {
+	float: left;
+	width: 100%;
+	margin: 0 0 6px;
+	padding: 0;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-fieldset__line {
+	clear: both;
+	margin-bottom: 14px;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-form__acts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin-top: 20px;
+}
+
+/* WooCommerce's password strength meter, under "Nowe hasło". */
+body.tbt-account .tbt-acct-form .woocommerce-password-strength {
+	margin-top: 6px;
+	padding: 6px 10px;
+	border-radius: 8px;
+	font-size: 13px;
+	text-align: left;
+}
+
+body.tbt-account .tbt-acct-form .woocommerce-password-hint {
+	display: block;
+	margin-top: 6px;
+	color: var(--tbt-shop-muted);
+	font-size: 13px;
+}
+
+@media (max-width: 600px) {
+	body.tbt-account .tbt-acct-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	body.tbt-account .tbt-acct-grid > .form-row {
+		grid-column: 1 / -1;
+	}
+}
+
+/* Usuń konto ----------------------------------------------------------------- */
+
+body.tbt-account .tbt-acct-delete {
+	margin: 0;
+}
+
+body.tbt-account .tbt-acct-delete__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 18px;
+	padding: 4px 2px;
+	cursor: pointer;
+	list-style: none;
+}
+
+body.tbt-account .tbt-acct-delete__row::-webkit-details-marker {
+	display: none;
+}
+
+body.tbt-account .tbt-acct-delete__open {
+	color: var(--tbt-acct-err);
+	font: 500 calc(var(--tbt-fs-body) - 1px) var(--tbt-shop-ui);
+	text-decoration: underline;
+}
+
+body.tbt-account .tbt-acct-delete[open] .tbt-acct-delete__row {
+	margin-bottom: 12px;
+}
+
+body.tbt-account .tbt-acct-delete__panel {
+	padding: 20px 22px;
+	border: 2px solid var(--tbt-acct-err);
+	border-radius: 14px;
+	background: var(--tbt-shop-error-bg);
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-delete__line {
+	margin-top: 6px;
+}
+
+body.tbt-account .tbt-acct-delete__panel .tbt-acct-acts,
+body.tbt-account .tbt-acct-delete__form {
+	margin-top: 14px;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-btn--danger {
+	border-color: var(--tbt-acct-err) !important;
+	background: var(--tbt-acct-err) !important;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-btn--danger:hover {
+	border-color: var(--tbt-acct-err-dark) !important;
+	background: var(--tbt-acct-err-dark) !important;
+}
+
+/* Delete Me's password form (its "form instead of link" mode). */
+body.tbt-account .tbt-acct-delete__form input[type="submit"],
+body.tbt-account .tbt-acct-delete__form button {
+	min-height: 46px;
+	margin-top: 10px;
+	padding: 0 24px;
+	border: 2px solid var(--tbt-acct-err);
+	border-radius: 999px;
+	background: var(--tbt-acct-err);
+	color: #FFFFFF;
+	font: 700 14px var(--tbt-shop-ui);
+	letter-spacing: .04em;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   Screens we don't override (view-order, payment methods, Przelewy24,
+   confirm-email form): put back the spacing tbt-shop.css resets, and give
+   WooCommerce's tables the TBT look.
+   -------------------------------------------------------------------------- */
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content > p,
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content section > p,
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content address {
+	margin: 0 0 12px;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content section h2,
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content > h2 {
+	margin: 0 0 12px;
+	font: 700 calc(var(--tbt-fs-body) + 4px)/1.3 var(--tbt-shop-content);
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content mark {
+	padding: 0;
+	background: none;
+	color: var(--tbt-shop-ink);
+	font-weight: 700;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content table.shop_table,
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content table.woocommerce-table {
+	width: 100%;
+	margin: 0 0 16px;
+	border: 1px solid var(--tbt-shop-border) !important;
+	border-collapse: separate;
+	border-spacing: 0;
+	border-radius: 12px;
+	overflow: hidden;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content table.shop_table th,
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content table.shop_table td {
+	padding: 12px 16px !important;
+	border: 0 !important;
+	border-top: 1px solid var(--tbt-shop-border) !important;
+	text-align: left;
+	vertical-align: top;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content table.shop_table thead th {
+	border-top: 0 !important;
+	background: #F8FAFE;
+	color: var(--tbt-shop-muted);
+	font: 500 13px var(--tbt-shop-ui);
+	letter-spacing: .04em;
+	text-transform: uppercase;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-customer-details address {
+	padding: var(--tbt-pad-card);
+	border: 1px solid var(--tbt-shop-border) !important;
+	border-radius: 12px;
+	font-style: normal;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 18px;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-columns::before,
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-columns::after {
+	display: none;
+}
+
+body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-column {
+	float: none !important;
+	width: auto !important;
+}
+
+/* --------------------------------------------------------------------------
+   Phones: one column, bar labels 118 px, icons hidden under 600 px
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+	body.tbt-account .tbt-acct-bar,
+	body.tbt-account .tbt-acct-scale {
+		grid-template-columns: 118px minmax(0, 1fr) 44px;
+	}
+
+	body.tbt-account .tbt-acct-bar__label {
+		font-size: var(--tbt-fs-small);
+	}
+
+	body.tbt-account .tbt-acct-bar__label .tbt-acct-icon {
+		display: none;
+	}
+
+	body.tbt-account .tbt-acct-tiles {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body.tbt-account .tbt-acct-bar__fill,
+	body.tbt-account .tbt-acct-bar__value,
+	body.tbt-account .tbt-shop-frame .tbt-acct-tile {
+		transition: none !important;
+	}
+}

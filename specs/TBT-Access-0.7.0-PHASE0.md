@@ -203,3 +203,16 @@ Our overrides carry these numbers in their headers.
 ## What happens next
 
 Send the SQL results (and the child-theme snippet if the snippets block doesn't find "Learning history"), the 0.7.0 prototype, and answers to Q1–Q7. I'll then finish this report and build the 0.7.0 PR.
+
+---
+
+## Answers (29 Nov 2026)
+
+- **Q1:** yes — Historia nauki by slug `my-learning-history`, shortcode as fallback.
+- **Q2:** (a) — hide the bar with `woocommerce_customer_email_verification_should_show_prompt`, on My account only.
+- **Q3:** yes — the URL comes from `[plugin_delete_me]`'s own output; form mode is handled too.
+- **Q4:** yes — `woocommerce_account_dashboard` is not fired.
+- **Q5:** the 0.7.0 prototype is now `specs/TBT-Access-0.7.0-PROTOTYPE.html`.
+- **Q6:** the billing form is `/my-account/edit-address/rozliczeniowy/`. Delete Me is in link mode.
+- **Q7:** LiteSpeed Instant Click is OFF.
+- SQL skipped: the plan covers every case.

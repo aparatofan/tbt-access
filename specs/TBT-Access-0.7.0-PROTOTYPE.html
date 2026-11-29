@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moje konto – prototyp TBT Access 0.7.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@500;700&family=Roboto+Slab:wght@400;700&display=swap">
+<style>
+/*
+VOICE: spokojna strona administracyjna TBT, po polsku.
+IDEA: „Moje konto” = pulpit ucznia/nauczyciela: kursy, poziom (rosnące słupki), punkty, wyniki, uczniowie.
+COLOUR and TYPE: jak w sklepie 0.5.x – TBT blue #0856C9, białe karty, ramki #D8E3F0; Roboto / Roboto Slab / Roboto Mono.
+LAYOUT: pasek z drzewkiem, menu po lewej (240 px), treść po prawej; 1080 px (1280 od 1600 px). Poniżej 860 px menu jako poziomy pasek.
+*/
+:root{color-scheme:light;--blue:#0856C9;--blue-dark:#063F94;--blue-soft:#6F9EE2;--border:#D8E3F0;--input:#F0F5FE;--ink:#1F2937;--muted:#667085;--info:#EDF4FF;
+ --ok:#16803C;--ok-bg:#ECFDF3;--err:#C62828;--err-bg:#FFF1F1;--le:#660000;--gi:#663366;--pd:#006600;
+ --ui:"Roboto",sans-serif;--content:"Roboto Slab",Georgia,serif;--identity:"Roboto Mono",ui-monospace,monospace;--w:1080px}
+@media(min-width:1600px){:root{--w:1280px}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 var(--ui);overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+
+.proto{background:#E9EDF3;border-bottom:1px solid var(--border);padding:10px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px}
+.proto b{color:var(--muted);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:999px;background:#fff;overflow:hidden;flex-wrap:wrap}
+.seg button{font:500 14px var(--ui);border:0;background:none;padding:8px 14px;min-height:36px;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+
+.wrap{max-width:calc(var(--w) + 48px);margin:0 auto;padding:32px 24px 64px}
+@media(max-width:767px){.wrap{padding:16px 16px 48px}}
+.crumbs{font-size:14px;color:var(--muted);padding:0 0 10px}
+.crumbs a{text-decoration:none}
+
+/* Pasek (jak 0.4.3 / 0.5.x) */
+.hrow{display:flex;align-items:stretch;overflow:hidden;min-height:180px;padding:28px 42px;border-radius:20px;margin-bottom:32px;
+ background:linear-gradient(90deg,#0856C9 0%,#0856C9 40%,#6F9EE2 72%,#DCE8F8 88%,#FFFFFF 100%)}
+.htext{flex:3 1 0;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{margin:0 0 14px;font:300 14px/1.2 var(--ui);letter-spacing:.2em;text-transform:uppercase;color:#CECECE}
+.htitle{margin:0 0 10px;font:700 clamp(30px,3.6vw,44px)/1.2 var(--identity);letter-spacing:.035em;color:#fff}
+.hsub{font:400 18px/1.5 var(--content);color:#E3E8EF;max-width:46ch}
+.htree{flex:2 1 0;display:flex;align-items:flex-end;justify-content:flex-end;margin:-14px 0 -30px}
+.htree svg{width:clamp(180px,14vw,230px);height:auto;margin-right:16px}
+@media(max-width:700px){.hrow{flex-direction:column;padding:24px 22px 0;min-height:0;background:linear-gradient(180deg,#0856C9 0%,#0856C9 55%,#6F9EE2 80%,#DCE8F8 100%)}
+ .htree{margin:0 0 -14px}.htree svg{width:120px;margin:4px 0 0 auto}.hsub{font-size:16px}}
+
+/* Układ: menu + treść */
+.acct{display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.acct{grid-template-columns:minmax(0,1fr);gap:20px}}
+.nav{position:sticky;top:24px;border:1px solid var(--border);border-radius:14px;padding:10px;background:#fff}
+.nav-group{font:500 12px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:12px 12px 6px}
+.nav-group:first-child{padding-top:6px}
+.nav a{display:flex;align-items:center;gap:10px;min-height:42px;padding:8px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font:500 15px var(--ui)}
+.nav a:hover{background:#F8FAFE;color:var(--blue)}
+.nav a[aria-current=page]{background:var(--info);color:var(--blue);box-shadow:inset 3px 0 0 var(--blue)}
+.nav a svg{flex:none;color:var(--muted)}
+.nav a[aria-current=page] svg,.nav a:hover svg{color:var(--blue)}
+.nav .ext{margin-left:auto;font-size:13px;color:var(--muted)}
+.nav hr{border:0;border-top:1px solid var(--border);margin:8px 4px}
+.nav .out{color:var(--muted)}
+@media(max-width:860px){
+ .nav{position:static;display:flex;gap:4px;overflow-x:auto;padding:6px;scrollbar-width:thin}
+ .nav-group,.nav hr,.nav .ext{display:none}
+ .nav a{white-space:nowrap;min-height:40px;flex:none}
+ .nav a[aria-current=page]{box-shadow:inset 0 -3px 0 var(--blue)}
+}
+
+/* Wspólne */
+.main{display:flex;flex-direction:column;gap:28px}
+.card{border:1px solid var(--border);border-radius:14px;background:#fff;padding:22px 24px}
+.h2{font:700 24px/1.3 var(--content)}
+.h3{font:700 19px/1.3 var(--content)}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:14px}
+.link{font:500 15px var(--ui);text-decoration:none;white-space:nowrap}
+.link:hover{text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 24px;border-radius:999px;background:var(--blue);color:#fff;font:700 14px var(--ui);letter-spacing:.04em;text-transform:uppercase;text-decoration:none;border:2px solid var(--blue);cursor:pointer;transition:transform .15s,background .15s}
+.btn:hover{background:var(--blue-dark);border-color:var(--blue-dark);transform:translateY(-1px)}
+.btn--ghost{background:#fff;color:var(--blue);border-color:var(--border)}
+.btn--ghost:hover{background:#fff;border-color:var(--blue)}
+.btn--danger{background:var(--err);border-color:var(--err)}.btn--danger:hover{background:#9F1F1F;border-color:#9F1F1F}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid rgba(8,86,201,.35);outline-offset:2px}
+.notice{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:14px 18px;border-radius:12px;border:1px solid var(--border);border-left:4px solid var(--blue);background:var(--info);font-size:16px}
+.notice--err{border-left-color:var(--err);background:var(--err-bg)}
+.notice a{font-weight:600}
+.pill{display:inline-flex;align-items:center;font:500 12px var(--ui);letter-spacing:.03em;border:1px solid var(--border);border-radius:999px;padding:2px 10px;white-space:nowrap;color:var(--muted);background:#fff}
+.pill--ok{background:var(--ok-bg);border-color:#B7E4C7;color:var(--ok)}
+.pill--blue{background:var(--info);border-color:#C7DAF7;color:var(--blue)}
+.hello{font:700 26px/1.3 var(--content)}
+.hello + p{margin-top:4px}
+
+/* Moje kursy – kafelki */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.tile{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#fff;text-decoration:none;color:inherit;transition:transform .15s,box-shadow .15s,border-color .15s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(24,56,96,.10);border-color:#B9CCE8}
+.tile-img{aspect-ratio:16/9;background:var(--input);overflow:hidden}
+.tile-img svg{display:block;width:100%;height:100%}
+.tile-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.tile-name{font:700 18px/1.3 var(--content)}
+.tile-meta{font-size:14px;color:var(--muted)}
+.tile-go{margin-top:auto;padding-top:8px;font:600 15px var(--ui);color:var(--blue)}
+.empty{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between;border:1px dashed #B9CCE8;border-radius:14px;padding:22px 24px;background:#FAFCFF}
+.empty .acts{display:flex;flex-wrap:wrap;gap:10px}
+
+/* Rząd kart */
+.duo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:stretch}
+@media(max-width:1000px){.duo{grid-template-columns:minmax(0,1fr)}}
+
+/* Mój poziom */
+.lvl-grid{display:flex;flex-direction:column;gap:24px;margin-top:10px}
+.lvl-top{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
+.lvl-badge{display:flex;flex-direction:column;align-items:center;justify-content:center;width:96px;height:96px;border-radius:50%;background:var(--blue);color:#fff;box-shadow:0 6px 18px rgba(8,86,201,.25);flex:none}
+.lvl-badge b{font:700 28px/1 var(--identity);letter-spacing:.02em}
+.lvl-badge span{font:400 11px/1.2 var(--ui);letter-spacing:.12em;text-transform:uppercase;opacity:.85;margin-top:5px}
+.lvl-text{flex:1 1 300px;max-width:62ch}
+.lvl-name{font:700 18px/1.3 var(--content)}
+.lvl-desc{font:400 16px/1.55 var(--content);margin-top:4px}
+.lvl-near{font-size:14px;color:var(--ok);font-weight:500;margin-top:6px}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{display:grid;grid-template-columns:170px minmax(0,1fr) 52px;gap:12px;align-items:center}
+.bar-lab{display:flex;align-items:center;gap:8px;font:500 15px var(--ui)}
+.bar-lab svg{flex:none;color:var(--blue)}
+.bar-track{position:relative;height:14px;border-radius:999px;background:var(--input);overflow:hidden}
+.bar-fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;background:linear-gradient(90deg,#6F9EE2,#0856C9);transition:width 1.1s cubic-bezier(.22,1,.36,1)}
+.bar-val{font:700 15px var(--identity);text-align:right;opacity:0;transition:opacity .4s}
+.bar.is-grown .bar-val{opacity:1}
+.bar--none .bar-lab{color:var(--muted)}.bar--none .bar-lab svg{color:#98A2B3}
+.bar--none .bar-val{font:400 14px var(--ui);color:var(--muted)}
+.scale{display:grid;grid-template-columns:170px minmax(0,1fr) 52px;gap:12px;margin-top:4px}
+.scale-ticks{position:relative;height:18px;font:500 11px var(--identity);color:var(--muted)}
+.scale-ticks span{position:absolute;transform:translateX(-100%)}
+.tracks-grid .bar-track{background:linear-gradient(90deg,var(--input),var(--input)),var(--input)}
+.lvl-foot{margin-top:16px;font-size:14px;color:var(--muted)}
+@media(max-width:600px){.bar,.scale{grid-template-columns:118px minmax(0,1fr) 44px}.bar-lab{font-size:14px}.bar-lab svg{display:none}}
+@media(prefers-reduced-motion:reduce){.bar-fill{transition:none}.bar-val{transition:none}}
+
+/* Punkty */
+.pts{display:flex;flex-direction:column;height:100%}
+.pts-num{display:flex;align-items:baseline;gap:8px;margin:6px 0 4px}
+.pts-num b{font:700 48px/1 var(--identity);color:var(--blue)}
+.pts-num span{font:500 16px var(--ui);color:var(--muted)}
+.pts-week{margin-top:14px;display:inline-flex;align-items:baseline;gap:6px;align-self:flex-start;padding:6px 14px;border-radius:999px;background:var(--ok-bg);border:1px solid #B7E4C7;color:var(--ok);font-size:15px}
+.pts-week b{font:700 16px var(--identity)}
+.pts .acts{margin-top:auto;padding-top:18px;display:flex;flex-wrap:wrap;gap:12px 18px}
+
+/* Wyniki */
+.res{list-style:none;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.res li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px 16px;border-top:1px solid var(--border)}
+.res li:first-child{border-top:0}
+.res .t{font:400 16px/1.35 var(--content)}
+.res .sc{font:700 15px var(--identity);white-space:nowrap}
+.res .sc--done{font:500 14px var(--ui);color:var(--ok)}
+.res .m{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--muted)}
+.res .sc{grid-column:2;grid-row:1 / span 2}
+
+/* Moi uczniowie */
+.studs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.stud{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;border-left:4px solid var(--le)}
+.stud:nth-child(3n+2){border-left-color:var(--gi)}.stud:nth-child(3n){border-left-color:var(--pd)}
+.stud .nm{flex:1;font:500 15px var(--ui)}
+.stud .pill{font-family:var(--identity)}
+.count{font:700 15px var(--ui);color:var(--muted);font-weight:500}
+
+/* Zamówienia */
+.orders{display:flex;flex-direction:column;gap:12px}
+.order{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 22px;align-items:center;border:1px solid var(--border);border-radius:14px;padding:16px 20px}
+.order .no{font:500 14px var(--identity);color:var(--muted)}
+.order .what{font:700 17px/1.35 var(--content)}
+.order .sum{font:700 18px var(--ui);white-space:nowrap;text-align:right}
+@media(max-width:700px){.order{grid-template-columns:minmax(0,1fr) auto}.order .btn{grid-column:1 / -1;justify-self:start}}
+
+/* Formularze */
+.form{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+.form .full{grid-column:1 / -1}
+@media(max-width:600px){.form{grid-template-columns:1fr}}
+.field label{display:block;font:500 14px var(--ui);margin-bottom:6px}
+.field label i{font-style:normal;color:var(--muted);font-weight:400}
+.field input{width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--input);font:400 16px var(--ui);color:var(--ink)}
+.field input:focus{border-color:var(--blue);background:#fff;outline:none;box-shadow:0 0 0 3px rgba(8,86,201,.15)}
+.field .hint{font-size:13px;color:var(--muted);margin-top:5px}
+.form-acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}
+.danger-zone{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:4px 2px}
+.danger-link{background:none;border:0;padding:0;font:500 15px var(--ui);color:var(--err);cursor:pointer;text-decoration:underline}
+.confirm{border:2px solid var(--err);background:var(--err-bg);border-radius:14px;padding:20px 22px}
+.confirm .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+.dl{list-style:none;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.dl li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:14px 18px;border-top:1px solid var(--border)}
+.dl li:first-child{border-top:0}
+
+.sample{font-size:13px;color:var(--muted);border-top:1px dashed var(--border);padding-top:14px;margin-top:40px}
+.fade-in{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fade-in{animation:none}}
+</style>
+</head>
+<body>
+
+<div class="proto">
+ <b>Prototyp – kto ogląda?</b>
+ <span class="seg" id="who">
+  <button data-u="student" aria-pressed="true">Uczeń (kursy + poziom)</button><button data-u="teacher">Nauczyciel</button><button data-u="new">Nowe konto</button>
+ </span>
+ <b>Animacja:</b>
+ <span class="seg"><button id="replay" aria-pressed="false">Odtwórz słupki</button></span>
+</div>
+
+<div class="wrap">
+ <p class="crumbs"><a href="#">Strona główna</a> / <span id="crumb">Moje konto</span></p>
+
+ <header class="hrow">
+  <div class="htext">
+   <p class="eyebrow">THE BLUE TREE · MOJE KONTO</p>
+   <h1 class="htitle" id="htitle">Moje konto</h1>
+   <p class="hsub" id="hsub">Twoje kursy, poziom i postępy w jednym miejscu.</p>
+  </div>
+  <div class="htree" aria-hidden="true">
+   <svg viewBox="0 0 240 210"><g fill="#0856C9">
+    <ellipse cx="120" cy="30" rx="9" ry="20"/><ellipse cx="88" cy="40" rx="8" ry="18" transform="rotate(-25 88 40)"/><ellipse cx="152" cy="40" rx="8" ry="18" transform="rotate(25 152 40)"/>
+    <ellipse cx="60" cy="62" rx="8" ry="17" transform="rotate(-45 60 62)"/><ellipse cx="180" cy="62" rx="8" ry="17" transform="rotate(45 180 62)"/>
+    <ellipse cx="104" cy="72" rx="8" ry="18" transform="rotate(-12 104 72)"/><ellipse cx="136" cy="72" rx="8" ry="18" transform="rotate(12 136 72)"/>
+    <ellipse cx="38" cy="92" rx="7" ry="16" transform="rotate(-65 38 92)"/><ellipse cx="202" cy="92" rx="7" ry="16" transform="rotate(65 202 92)"/>
+    <ellipse cx="76" cy="96" rx="8" ry="17" transform="rotate(-35 76 96)"/><ellipse cx="164" cy="96" rx="8" ry="17" transform="rotate(35 164 96)"/>
+    <ellipse cx="120" cy="88" rx="7" ry="16"/><ellipse cx="56" cy="124" rx="7" ry="15" transform="rotate(-70 56 124)"/><ellipse cx="184" cy="124" rx="7" ry="15" transform="rotate(70 184 124)"/>
+   </g>
+   <path d="M114 112 C106 150 100 180 92 206" stroke="#652365" stroke-width="7" fill="none" stroke-linecap="round"/>
+   <path d="M120 106 C121 150 120 180 120 206" stroke="#196735" stroke-width="7" fill="none" stroke-linecap="round"/>
+   <path d="M126 112 C134 150 140 180 148 206" stroke="#631011" stroke-width="7" fill="none" stroke-linecap="round"/>
+   </svg>
+  </div>
+ </header>
+
+ <div class="acct">
+  <nav class="nav" aria-label="Moje konto">
+   <p class="nav-group">Konto</p>
+   <a href="#" data-tab="dash" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Pulpit</a>
+   <a href="#" data-tab="orders"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16M9 11h6M9 15h6"/></svg>Zamówienia</a>
+   <a href="#" data-tab="downloads" data-show="downloads"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Pobrania</a>
+   <a href="#" data-tab="billing"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M10 8h4M10 12h4"/></svg>Dane do faktury</a>
+   <a href="#" data-tab="account"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Dane konta i hasło</a>
+   <p class="nav-group">Nauka</p>
+   <a href="#" data-out="Moi uczniowie" data-show="teacher"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.6.2 4.6 2 5.5 5"/></svg>Moi uczniowie<span class="ext">→</span></a>
+   <a href="#" data-out="Moje wyniki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Moje wyniki<span class="ext">→</span></a>
+   <a href="#" data-out="Moje punkty"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z"/></svg>Moje punkty<span class="ext">→</span></a>
+   <a href="#" data-out="Historia nauki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2.5 2.5L16 12"/></svg>Historia nauki<span class="ext">→</span></a>
+   <hr>
+   <a href="#" class="out" data-out="Wyloguj się"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Wyloguj się</a>
+  </nav>
+
+  <div>
+   <!-- ===================== PULPIT ===================== -->
+   <section class="main" data-view="dash">
+    <div>
+     <p class="hello" id="hello">Cześć, Kasia!</p>
+     <p class="muted" id="hello-sub">Miło Cię widzieć. Oto, co słychać na Twoim koncie.</p>
+    </div>
+
+    <!-- Dostęp do platformy (nauczyciel) -->
+    <div class="notice" data-show="teacher"><span><b>Dostęp do platformy:</b> do 12 grudnia 2027</span><a href="#">Przedłuż</a></div>
+
+    <!-- Moje kursy -->
+    <section aria-labelledby="h-courses">
+     <div class="sec-head"><h2 class="h2" id="h-courses">Moje kursy</h2><a class="link" href="#" data-show="has-courses">Zobacz wszystkie kursy →</a></div>
+
+     <div class="tiles" data-show="student">
+      <a class="tile" href="#"><div class="tile-img"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0856C9"/><stop offset="1" stop-color="#6F9EE2"/></linearGradient></defs><rect width="320" height="180" fill="url(#g1)"/><rect x="40" y="62" width="110" height="80" rx="8" fill="#fff" opacity=".9"/><rect x="58" y="44" width="74" height="22" rx="6" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/><circle cx="238" cy="70" r="30" fill="#DCE8F8" opacity=".9"/><path d="M196 150c8-26 24-40 42-40s34 14 42 40" fill="#DCE8F8" opacity=".9"/></svg></div>
+       <div class="tile-body"><p class="tile-name">Work &amp; Career</p><p class="tile-meta">32 lekcje · bezterminowo</p><span class="tile-go">Przejdź do kursu →</span></div></a>
+      <a class="tile" href="#"><div class="tile-img"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#663366"/><stop offset="1" stop-color="#B07AB0"/></linearGradient></defs><rect width="320" height="180" fill="url(#g2)"/><circle cx="110" cy="90" r="46" fill="none" stroke="#fff" stroke-width="7" opacity=".85"/><path d="M64 90h92M110 44c-18 20-18 72 0 92M110 44c18 20 18 72 0 92" stroke="#fff" stroke-width="5" fill="none" opacity=".85"/><rect x="190" y="56" width="90" height="68" rx="10" fill="#fff" opacity=".85"/><path d="M206 78h58M206 92h44M206 106h52" stroke="#663366" stroke-width="5" stroke-linecap="round"/></svg></div>
+       <div class="tile-body"><p class="tile-name">Travel &amp; Culture</p><p class="tile-meta">28 lekcji · bezterminowo</p><span class="tile-go">Przejdź do kursu →</span></div></a>
+      <a class="tile" href="#"><div class="tile-img"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#006600"/><stop offset="1" stop-color="#6FBF6F"/></linearGradient></defs><rect width="320" height="180" fill="url(#g3)"/><path d="M160 150V70" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/><ellipse cx="160" cy="58" rx="16" ry="30" fill="#fff" opacity=".9"/><ellipse cx="128" cy="86" rx="13" ry="26" transform="rotate(-40 128 86)" fill="#fff" opacity=".8"/><ellipse cx="192" cy="86" rx="13" ry="26" transform="rotate(40 192 86)" fill="#fff" opacity=".8"/></svg></div>
+       <div class="tile-body"><p class="tile-name">Personal Productivity</p><p class="tile-meta">83 lekcje · bezterminowo</p><span class="tile-go">Przejdź do kursu →</span></div></a>
+     </div>
+
+     <div class="tiles" data-show="teacher">
+      <a class="tile" href="#"><div class="tile-img"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#660000"/><stop offset="1" stop-color="#C46A6A"/></linearGradient></defs><rect width="320" height="180" fill="url(#g4)"/><rect x="70" y="40" width="180" height="96" rx="8" fill="#fff" opacity=".9"/><path d="M96 112l36-34 26 22 34-40 36 52" stroke="#660000" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="M160 136v26M130 162h60" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div>
+       <div class="tile-body"><p class="tile-name">Persuasive Presentations</p><p class="tile-meta">18 lekcji · bezterminowo</p><span class="tile-go">Przejdź do kursu →</span></div></a>
+     </div>
+
+     <div class="empty" data-show="new">
+      <div><p class="h3">Nie masz jeszcze kursu.</p><p class="muted">Każdy kurs to kilkadziesiąt lekcji z ćwiczeniami i nagraniami, z dostępem bez limitu czasu.</p></div>
+      <div class="acts"><a class="btn" href="#">Zobacz kursy</a><a class="btn btn--ghost" href="#">Wypróbuj darmową lekcję</a></div>
+     </div>
+    </section>
+
+    <!-- Mój poziom (uczeń) -->
+    <section class="card" data-show="student" aria-labelledby="h-level">
+      <div class="sec-head" style="margin-bottom:4px"><h2 class="h2" id="h-level">Mój poziom</h2><span class="pill pill--blue">Ocenia Twój nauczyciel</span></div>
+      <div class="lvl-grid">
+      <div class="lvl-top">
+       <div class="lvl-badge"><b>B1.5</b><span>poziom</span></div>
+       <div class="lvl-text">
+        <p class="lvl-name">B1 · średnio zaawansowany</p>
+        <p class="lvl-desc">Rozumiesz główne myśli rozmów i tekstów na znane tematy. Radzisz sobie w podróży i opowiadasz o swoich doświadczeniach i planach.</p>
+       </div>
+      </div>
+      <div class="bars" id="bars">
+       <div class="bar" data-lvl="B2"><span class="bar-lab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>Słuchanie</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-val">B2</span></div>
+       <div class="bar" data-lvl="B1.7"><span class="bar-lab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h7a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H2zM22 5h-7a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H22z"/></svg>Czytanie</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-val">B1.7</span></div>
+       <div class="bar" data-lvl="B1.3"><span class="bar-lab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H8l-4 3V6z"/><path d="M19 9h1a2 2 0 0 1 2 2v9l-3.5-2.5H12a2 2 0 0 1-2-2v-1"/></svg>Rozmowa</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-val">B1.3</span></div>
+       <div class="bar" data-lvl="B1"><span class="bar-lab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4z"/></svg>Wypowiedź ustna</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-val">B1</span></div>
+       <div class="bar" data-lvl=""><span class="bar-lab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l5 5L8 21H3v-5z"/><path d="M13 6l5 5"/></svg>Pisanie</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-val">—</span></div>
+       <div class="scale"><span></span><span class="scale-ticks" id="ticks"></span><span></span></div>
+      </div>
+      </div>
+      <p class="lvl-foot">Zaktualizowano 12 listopada 2026. Kreska „—” znaczy, że tej umiejętności jeszcze nie oceniono.</p>
+     </section>
+
+    <!-- Moje wyniki + Moje punkty (uczeń) -->
+    <div class="duo" data-show="student">
+    <section class="card" aria-labelledby="h-res">
+     <div class="sec-head"><h2 class="h2" id="h-res">Moje wyniki</h2><a class="link" href="#">Zobacz wszystkie wyniki →</a></div>
+     <ul class="res">
+      <li><span class="t">Present Perfect vs Past Simple</span><span class="sc">9/10</span><span class="m"><span class="pill">Test</span>wczoraj</span></li>
+      <li><span class="t">Phrasal verbs at work</span><span class="sc">18/20</span><span class="m"><span class="pill">Swipe</span>25 listopada</span></li>
+      <li><span class="t">Small talk in the office</span><span class="sc sc--done">✓ ukończone</span><span class="m"><span class="pill">Translation Drill</span>24 listopada</span></li>
+     </ul>
+    </section>
+     <section class="card pts" aria-labelledby="h-pts">
+      <h2 class="h2" id="h-pts">Moje punkty</h2>
+      <div class="pts-num"><b id="pts">340</b><span>punktów</span></div>
+      <p class="muted small">Zdobywasz je za lekcje, testy, fiszki i prace domowe.</p>
+      <p class="pts-week"><b>+40</b> w tym tygodniu</p>
+      <div class="acts"><a class="btn" href="#">Moje punkty</a></div>
+     </section>
+    </div>
+
+    <!-- Moi uczniowie (nauczyciel) -->
+    <section class="card" data-show="teacher" aria-labelledby="h-stu">
+     <div class="sec-head"><h2 class="h2" id="h-stu">Moi uczniowie <span class="count">· 14</span></h2><a class="link" href="#">Zobacz wszystkich →</a></div>
+     <div class="studs">
+      <div class="stud"><span class="nm">Kasia Nowak</span><span class="pill">B1.5</span></div>
+      <div class="stud"><span class="nm">Piotr Zieliński</span><span class="pill">B2.3</span></div>
+      <div class="stud"><span class="nm">Ola Wiśniewska</span><span class="pill">A2.7</span></div>
+      <div class="stud"><span class="nm">Tomek Lewandowski</span><span class="pill">C1</span></div>
+      <div class="stud"><span class="nm">Marta Kamińska</span><span class="pill">—</span></div>
+      <div class="stud"><span class="nm">Jan Wójcik</span><span class="pill">B1</span></div>
+     </div>
+     <p class="muted small" style="margin-top:12px">Ostatnio dodani. Poziomy i profile ustawiasz na stronie „Moi uczniowie”.</p>
+    </section>
+
+    <p class="sample">Przykładowe dane. Każda karta pokazuje się tylko wtedy, gdy ma co pokazać: „Mój poziom” – gdy nauczyciel ustawił poziom; „Moje punkty” i „Moje wyniki” – gdy są punkty lub wyniki; „Moi uczniowie” – gdy konto ma uczniów w TBT Students; pasek „Dostęp do platformy” – gdy jest (lub był) dostęp nauczyciela. „Moje kursy” jest zawsze. Obrazek kafelka = obrazek wyróżniający produktu kursu.</p>
+   </section>
+
+   <!-- ===================== ZAMÓWIENIA ===================== -->
+   <section class="main" data-view="orders" hidden>
+    <div class="sec-head" style="margin:0"><h2 class="h2">Zamówienia</h2></div>
+    <div class="orders" data-hide="new">
+     <div class="order"><div><p class="no">Nr 371236 · 28 listopada 2026</p><p class="what">Work &amp; Career</p></div><div style="text-align:right"><p class="sum">129,00 zł</p><span class="pill pill--ok">Opłacone</span></div><a class="btn btn--ghost" href="#">Szczegóły</a></div>
+     <div class="order"><div><p class="no">Nr 371187 · 14 listopada 2026</p><p class="what">Travel &amp; Culture</p></div><div style="text-align:right"><p class="sum">99,00 zł</p><span class="pill pill--ok">Opłacone</span></div><a class="btn btn--ghost" href="#">Szczegóły</a></div>
+     <div class="order"><div><p class="no">Nr 371156 · 26 października 2026</p><p class="what">Personal Productivity</p></div><div style="text-align:right"><p class="sum">0,00 zł</p><span class="pill">Zwrócone</span></div><a class="btn btn--ghost" href="#">Szczegóły</a></div>
+    </div>
+    <div class="empty" data-show="new"><div><p class="h3">Nie masz jeszcze zamówień.</p><p class="muted">Tu zobaczysz każdy zakup, jego status i fakturę.</p></div><a class="btn" href="#">Zobacz kursy</a></div>
+    <p class="sample">Bez pomarańczowego paska „Potwierdź swój adres email…”. Statusy po polsku: Opłacone, Czeka na płatność, Zwrócone, Anulowane, Nieudane.</p>
+   </section>
+
+   <!-- ===================== POBRANIA ===================== -->
+   <section class="main" data-view="downloads" hidden>
+    <h2 class="h2">Pobrania</h2>
+    <ul class="dl">
+     <li><span><b>Mapa myśli: Phrasal verbs</b> <span class="muted small">· PDF</span></span><a class="btn btn--ghost" href="#">Pobierz</a></li>
+     <li><span><b>Work &amp; Career – słowniczek</b> <span class="muted small">· PDF</span></span><a class="btn btn--ghost" href="#">Pobierz</a></li>
+    </ul>
+    <p class="sample">Pozycja „Pobrania” jest w menu tylko wtedy, gdy konto ma pliki do pobrania.</p>
+   </section>
+
+   <!-- ===================== DANE DO FAKTURY ===================== -->
+   <section class="main" data-view="billing" hidden>
+    <div><h2 class="h2">Dane do faktury</h2><p class="muted" style="margin-top:4px">Użyjemy ich przy następnym zamówieniu.</p></div>
+    <form class="card" onsubmit="return false">
+     <div class="form">
+      <div class="field"><label for="b1">Imię</label><input id="b1" value="Kasia"></div>
+      <div class="field"><label for="b2">Nazwisko</label><input id="b2" value="Nowak"></div>
+      <div class="field full"><label for="b3">Firma <i>(opcjonalnie – jeśli chcesz fakturę na firmę)</i></label><input id="b3"></div>
+      <div class="field full"><label for="b4">Ulica i numer</label><input id="b4" value="ul. Polna 12/4"></div>
+      <div class="field"><label for="b5">Kod pocztowy</label><input id="b5" value="02-544" placeholder="00-000"></div>
+      <div class="field"><label for="b6">Miejscowość</label><input id="b6" value="Warszawa"></div>
+     </div>
+     <div class="form-acts"><button class="btn">Zapisz</button></div>
+    </form>
+    <p class="sample">Te same pola i etykiety co w kasie (0.5.0). Bez „Adresu do wysyłki”.</p>
+   </section>
+
+   <!-- ===================== DANE KONTA ===================== -->
+   <section class="main" data-view="account" hidden>
+    <h2 class="h2">Dane konta i hasło</h2>
+    <form class="card" onsubmit="return false">
+     <p class="h3" style="margin-bottom:14px">Twoje dane</p>
+     <div class="form">
+      <div class="field"><label for="a1">Imię</label><input id="a1" value="Kasia"></div>
+      <div class="field"><label for="a2">Nazwisko</label><input id="a2" value="Nowak"></div>
+      <div class="field full"><label for="a3">Wyświetlana nazwa</label><input id="a3" value="Kasia Nowak"><p class="hint">Tak zobaczą Cię nauczyciel i inni uczniowie.</p></div>
+      <div class="field full"><label for="a4">E-mail</label><input id="a4" type="email" value="kasia@przyklad.pl"></div>
+     </div>
+     <p class="h3" style="margin:26px 0 6px">Zmiana hasła</p>
+     <p class="muted small" style="margin-bottom:14px">Zostaw puste, jeśli nie chcesz zmieniać hasła.</p>
+     <div class="form">
+      <div class="field full"><label for="a5">Obecne hasło</label><input id="a5" type="password"></div>
+      <div class="field"><label for="a6">Nowe hasło</label><input id="a6" type="password"></div>
+      <div class="field"><label for="a7">Powtórz nowe hasło</label><input id="a7" type="password"></div>
+     </div>
+     <div class="form-acts"><button class="btn">Zapisz zmiany</button></div>
+    </form>
+
+    <div class="danger-zone"><span class="muted small">Chcesz zamknąć konto?</span><button class="danger-link" id="del">Usuń konto</button></div>
+    <div class="confirm" id="confirm" hidden>
+     <p class="h3">Usunąć konto?</p>
+     <p style="margin-top:6px">Stracisz dostęp do kursów, wyników i punktów. Tego nie da się cofnąć.</p>
+     <div class="acts"><button class="btn btn--danger">Tak, usuń konto</button><button class="btn btn--ghost" id="cancel">Anuluj</button></div>
+    </div>
+    <p class="sample">Zamiast czerwonego „Delete Account” pod menu i angielskiego okienka przeglądarki: mały link i polskie potwierdzenie na stronie.</p>
+   </section>
+
+   <section class="main" data-view="out" hidden>
+    <div class="notice"><span id="outtxt">To prowadzi do osobnej strony.</span></div>
+   </section>
+  </div>
+ </div>
+</div>
+
+<script>
+(function(){
+ var LV=['A0','A0.3','A0.5','A0.7','A1','A1.3','A1.5','A1.7','A2','A2.3','A2.5','A2.7','B1','B1.3','B1.5','B1.7','B2','B2.3','B2.5','B2.7','C1','C1.3','C1.5','C1.7','C2'];
+ var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var who='student', tab='dash';
+ var names={student:['Cześć, Kasia!','Miło Cię widzieć. Oto, co słychać na Twoim koncie.'],teacher:['Cześć, Mariusz!','Twoje kursy, dostęp i uczniowie w jednym miejscu.'],new:['Witaj w The Blue Tree!','Twoje konto jest gotowe. Zacznij od kursu albo darmowej lekcji.']};
+ var titles={dash:'Moje konto',orders:'Zamówienia',downloads:'Pobrania',billing:'Dane do faktury',account:'Dane konta'};
+
+ // Podziałka A1…C2
+ var ticks=document.getElementById('ticks');
+ ['A1','A2','B1','B2','C1','C2'].forEach(function(l){var s=document.createElement('span');s.textContent=l;s.style.left=((LV.indexOf(l)+1)/LV.length*100)+'%';ticks.appendChild(s);});
+
+ function pct(l){var i=LV.indexOf(l);return i<0?0:(i+1)/LV.length*100;}
+ function grow(){
+  var bars=document.querySelectorAll('#bars .bar');
+  bars.forEach(function(b){var f=b.querySelector('.bar-fill');b.classList.remove('is-grown');f.style.transition='none';f.style.width='0';if(!b.dataset.lvl)b.classList.add('bar--none','is-grown');});
+  void document.body.offsetWidth;
+  bars.forEach(function(b,i){
+   if(!b.dataset.lvl)return;
+   var f=b.querySelector('.bar-fill');
+   setTimeout(function(){f.style.transition='';f.style.width=pct(b.dataset.lvl)+'%';setTimeout(function(){b.classList.add('is-grown');},reduce?0:900);},reduce?0:150+i*140);
+  });
+  countUp(document.getElementById('pts'),340);
+ }
+ function countUp(el,to){
+  if(reduce){el.textContent=to;return;}
+  var t0=null;function step(t){if(!t0)t0=t;var p=Math.min((t-t0)/1000,1);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);
+ }
+
+ function render(){
+  document.querySelectorAll('[data-show]').forEach(function(el){
+   var k=el.dataset.show,show;
+   if(k==='has-courses')show=who!=='new';
+   else if(k==='downloads')show=who==='student';
+   else show=(k===who);
+   el.hidden=!show;
+  });
+  document.querySelectorAll('[data-hide]').forEach(function(el){el.hidden=(el.dataset.hide===who);});
+  document.querySelectorAll('[data-view]').forEach(function(v){v.hidden=(v.dataset.view!==tab);});
+  document.querySelectorAll('.nav a[data-tab]').forEach(function(a){if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.getElementById('hello').textContent=names[who][0];
+  document.getElementById('hello-sub').textContent=names[who][1];
+  document.getElementById('htitle').textContent=titles[tab]||'Moje konto';
+  document.getElementById('crumb').innerHTML=tab==='dash'?'Moje konto':'<a href="#">Moje konto</a> / '+titles[tab];
+  document.getElementById('hsub').textContent=tab==='dash'?'Twoje kursy, poziom i postępy w jednym miejscu.':'Moje konto';
+  var v=document.querySelector('[data-view="'+tab+'"]');v.classList.remove('fade-in');void v.offsetWidth;v.classList.add('fade-in');
+  if(tab==='dash'&&who==='student')grow();
+ }
+
+ document.querySelectorAll('#who button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#who button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});who=b.dataset.u;if(who!=='student'&&tab==='downloads')tab='dash';render();};});
+ document.querySelectorAll('.nav a[data-tab]').forEach(function(a){a.onclick=function(e){e.preventDefault();tab=a.dataset.tab;document.getElementById('confirm').hidden=true;render();};});
+ document.querySelectorAll('.nav a[data-out]').forEach(function(a){a.onclick=function(e){e.preventDefault();document.querySelectorAll('[data-view]').forEach(function(v){v.hidden=v.dataset.view!=='out';});document.getElementById('outtxt').textContent='„'+a.dataset.out+'” prowadzi do istniejącej strony (w prototypie jej nie ma).';};});
+ document.getElementById('replay').onclick=function(){if(tab!=='dash'||who!=='student'){tab='dash';who='student';document.querySelectorAll('#who button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.u==='student');});}render();};
+ document.getElementById('del').onclick=function(){document.getElementById('confirm').hidden=false;};
+ document.getElementById('cancel').onclick=function(){document.getElementById('confirm').hidden=true;};
+ render();
+})();
+</script>
+</body>
+</html>

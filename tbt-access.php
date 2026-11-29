@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TBT Access
  * Description:       One sign-in page and one set of redirects for The Blue Tree, prepaid platform access passes, and course and library access (replaces WooCommerce Memberships). Replaces the theme's legacy login code at runtime.
- * Version:           0.6.0
+ * Version:           0.7.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            TBT
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TBT_ACCESS_VERSION', '0.6.0' );
+define( 'TBT_ACCESS_VERSION', '0.7.0' );
 define( 'TBT_ACCESS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TBT_ACCESS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -23,6 +23,7 @@ require_once TBT_ACCESS_DIR . 'includes/courses.php';
 require_once TBT_ACCESS_DIR . 'includes/restrict.php';
 require_once TBT_ACCESS_DIR . 'includes/migrate.php';
 require_once TBT_ACCESS_DIR . 'includes/shop.php';
+require_once TBT_ACCESS_DIR . 'includes/account.php';
 
 // Daily reminder event (includes/grants.php). Also self-healed on init,
 // because an FTP deploy never runs the activation hook.
@@ -56,6 +57,10 @@ register_deactivation_hook( __FILE__, 'tbt_access_unschedule_daily' );
  *   - The shop's four screens (product, cart, checkout, order received) are
  *     TBT-styled and in Polish; a course the customer already holds can't be
  *     bought again (includes/shop.php).
+ *   - The signed-in "Moje konto" is TBT-styled and in Polish: a dashboard
+ *     with courses, level, results, points and students, a two-group menu,
+ *     and calmer orders, downloads, billing and account screens
+ *     (includes/account.php).
  *
  * The theme's functions.php is never edited. Its legacy login code is unhooked
  * at runtime, so deactivating this plugin restores the old behaviour exactly.
