@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.5 — 2026-11-29
+
+Illustrations on the "Moje kursy" tiles instead of the blue background. No files renamed; one new field in the course record (`image`, additive) and one new option (`tbt_access_course_images_seeded`).
+
+- **Tile image URL** (`includes/courses.php`). New field on **Users → TBT Access courses → Edit course**, with a small preview. When set, it is the tile picture and wins over the product's featured image; empty = product image, else the blue tree (0.7.4 behaviour). An image from the Media Library is printed with `wp_get_attachment_image()` (`medium_large`, srcset); any other http(s) URL as a plain `<img>`. Same 16:9 `object-fit: cover` as before.
+- `tbt_access_account_courses_card()` (`includes/account.php`) now takes the picture from the new `tbt_access_course_tile_image()`.
+- **One-time fill on deploy** (only empty images, never overwrites; files in `/wp-content/uploads/2026/11/`): Cała biblioteka → `feature-cala-biblioteka.jpeg`, Man and Society → `feature-man-and-society.jpeg`, English for Graphic Designers → `feature-english-for-graphic-designers.jpeg` (by key); Better Conversations → `feature-better-conversations.jpeg`, Private eyes only → `feature-private-eyes-only.jpeg` (by course name).
+
+After deploy (Mariusz): merge, then LiteSpeed Cache → Toolbox → **Purge All** and Ctrl+F5. Check the images on Users → TBT Access courses; any course whose name didn't match is left empty — paste the image's File URL there.
+
 ## 0.7.4 — 2026-11-29
 
 Course tiles on "Moje konto" lead to the right pages. No files renamed; one new field in the course record (`url`, additive) and one new option (`tbt_access_course_urls_seeded`).

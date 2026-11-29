@@ -787,25 +787,15 @@ function tbt_access_account_courses_card( $user_id ) {
 			$count = function_exists( 'tbt_shop_lesson_count' ) ? (int) tbt_shop_lesson_count( $key ) : 0;
 			$meta  = $count > 0 ? $count . ' ' . tbt_shop_plural( $count, 'lekcja', 'lekcje', 'lekcji' ) . ' · ' . $when : $when;
 
-			$image      = '';
-			$product_id = tbt_access_course_product( (string) $key );
-
-			if ( $product_id ) {
-				$thumb = (int) get_post_thumbnail_id( $product_id );
-
-				if ( $thumb > 0 ) {
-					$image = (string) wp_get_attachment_image(
-						$thumb,
-						'medium_large',
-						false,
-						array(
-							'class'   => 'tbt-acct-tile__img',
-							'alt'     => '',
-							'loading' => 'lazy',
-						)
-					);
-				}
-			}
+			// 0.7.5: the course's own tile image, else the product image.
+			$image = tbt_access_course_tile_image(
+				(string) $key,
+				array(
+					'class'   => 'tbt-acct-tile__img',
+					'alt'     => '',
+					'loading' => 'lazy',
+				)
+			);
 
 			$tiles[] = array(
 				'name'  => (string) ( $course['name'] ?? $key ),
