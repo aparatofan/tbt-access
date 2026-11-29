@@ -364,7 +364,7 @@ function tbt_access_account_enqueue() {
 
 	wp_enqueue_style(
 		'tbt-shop-fonts',
-		'https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&family=Roboto+Mono:wght@500;700&family=Roboto+Slab:wght@400;700&display=swap',
+		'https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&family=Roboto+Mono:wght@500;700&family=Roboto+Slab:wght@300;400;700&display=swap',
 		array(),
 		null // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Google Fonts URL must stay exact.
 	);

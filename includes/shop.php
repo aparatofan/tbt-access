@@ -1000,7 +1000,7 @@ function tbt_shop_enqueue() {
 
 	wp_enqueue_style(
 		'tbt-shop-fonts',
-		'https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&family=Roboto+Mono:wght@500;700&family=Roboto+Slab:wght@400;700&display=swap',
+		'https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&family=Roboto+Mono:wght@500;700&family=Roboto+Slab:wght@300;400;700&display=swap',
 		array(),
 		null // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Google Fonts URL must stay exact.
 	);
@@ -1042,6 +1042,7 @@ function tbt_shop_frame_top( array $args ) {
 			'eyebrow' => tbt_shop_text( 'eyebrow' ),
 			'title'   => '',
 			'line'    => '',
+			'bar'     => true,
 		)
 	);
 
@@ -1060,7 +1061,14 @@ function tbt_shop_frame_top( array $args ) {
 		}
 	}
 
-	$html  = '<nav class="tbt-shop-crumbs" aria-label="' . esc_attr( tbt_shop_text( 'crumbs_label' ) ) . '">' . implode( ' <span class="tbt-shop-crumbs__sep" aria-hidden="true">/</span> ', $parts ) . '</nav>';
+	$html = '<nav class="tbt-shop-crumbs" aria-label="' . esc_attr( tbt_shop_text( 'crumbs_label' ) ) . '">' . implode( ' <span class="tbt-shop-crumbs__sep" aria-hidden="true">/</span> ', $parts ) . '</nav>';
+
+	// 0.7.7: no blue header bar on product pages — the product image and the
+	// buy card (whose title is then the page's h1) already say what it is.
+	if ( empty( $args['bar'] ) ) {
+		return $html;
+	}
+
 	$html .= '<header class="tbt-locked__bar tbt-shop-bar"><div class="tbt-locked__bar-text">';
 	$html .= '<p class="tbt-locked__eyebrow">' . esc_html( $args['eyebrow'] ) . '</p>';
 	$html .= '<h1 class="tbt-locked__bar-title">' . esc_html( $args['title'] ) . '</h1>';
@@ -1395,6 +1403,7 @@ function tbt_shop_product_top() {
 				'eyebrow' => $eyebrow[ $kind['type'] ] ?? tbt_shop_text( 'eyebrow' ),
 				'title'   => $product->get_name(),
 				'line'    => $line[ $kind['type'] ] ?? '',
+				'bar'     => false,
 			)
 		) . '</div>';
 	} catch ( \Throwable $e ) {
@@ -1464,7 +1473,7 @@ function tbt_shop_buy_card() {
 		?>
 		<article class="tbt-shop-card tbt-shop-card--featured tbt-shop-buy">
 			<p class="tbt-shop-kicker"><?php echo esc_html( tbt_shop_text( $kickers[ $kind['type'] ] ) ); ?></p>
-			<h2 class="tbt-shop-h2"><?php echo esc_html( $product->get_name() ); ?></h2>
+			<h1 class="tbt-shop-h2"><?php echo esc_html( $product->get_name() ); ?></h1>
 			<?php if ( '' !== trim( wp_strip_all_tags( (string) $short ) ) ) : ?>
 				<div class="tbt-shop-buy__short"><?php echo wp_kses_post( $short ); ?></div>
 			<?php endif; ?>
