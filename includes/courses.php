@@ -327,6 +327,50 @@ function tbt_access_seed_course_images() {
 }
 
 /**
+ * 0.7.6, once: the two tile images Mariusz added later (29 Nov 2026).
+ * Only empty images are filled; Personal Productivity by key, Lessons
+ * with Lucy by name.
+ *
+ * @return void
+ */
+function tbt_access_seed_course_images_2() {
+	if ( get_option( 'tbt_access_course_images_seeded_2' ) ) {
+		return;
+	}
+
+	$base    = 'https://thebluetree.pl/wp-content/uploads/2026/11/';
+	$by_key  = array(
+		'course-personal-productivity' => $base . 'tbt-kursy-personal-productivity.jpeg',
+	);
+	$by_name = array(
+		'lessons with lucy' => $base . 'tbt-kursy-lessons-with-lucy.jpeg',
+	);
+
+	$courses = tbt_access_courses();
+	$changed = false;
+
+	foreach ( $courses as $key => $course ) {
+		if ( '' !== $course['image'] ) {
+			continue;
+		}
+
+		$name = strtolower( trim( (string) $course['name'] ) );
+		$url  = $by_key[ $key ] ?? ( $by_name[ $name ] ?? '' );
+
+		if ( '' !== $url ) {
+			$courses[ $key ]['image'] = $url;
+			$changed                  = true;
+		}
+	}
+
+	if ( $changed ) {
+		tbt_access_save_courses( $courses );
+	}
+
+	update_option( 'tbt_access_course_images_seeded_2', TBT_ACCESS_VERSION, true );
+}
+
+/**
  * The tile image for a course on "Moje kursy" (0.7.5): the course's own
  * image if set, else the product's featured image, else ''.
  *
@@ -383,6 +427,7 @@ function tbt_access_courses_upgrade() {
 
 		tbt_access_seed_course_page_urls();
 		tbt_access_seed_course_images();
+		tbt_access_seed_course_images_2();
 
 		if ( false === get_option( 'tbt_access_enforce' ) ) {
 			add_option( 'tbt_access_enforce', 'off', '', true );

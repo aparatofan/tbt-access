@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.6 — 2026-11-29
+
+The two missing tile images. No files renamed; one new option (`tbt_access_course_images_seeded_2`).
+
+- **Second one-time fill** (`includes/courses.php`, `tbt_access_seed_course_images_2()`), only for courses whose Tile image URL is still empty: Personal Productivity → `tbt-kursy-personal-productivity.jpeg` (by key), Lessons with Lucy → `tbt-kursy-lessons-with-lucy.jpeg` (by course name). Files in `/wp-content/uploads/2026/11/`.
+- Personal Productivity's picture now wins over its product image (0.7.5 rule).
+
+After deploy (Mariusz): merge, then LiteSpeed Cache → Toolbox → **Purge All** and Ctrl+F5.
+
 ## 0.7.5 — 2026-11-29
 
 Illustrations on the "Moje kursy" tiles instead of the blue background. No files renamed; one new field in the course record (`image`, additive) and one new option (`tbt_access_course_images_seeded`).
