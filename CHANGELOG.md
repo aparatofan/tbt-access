@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.8 — 2026-11-29
+
+Phones only, CSS only (`assets/tbt-shop.css`).
+
+- Bigger text on product pages: description 17 px (first paragraph and buy-card short description 18 px), cards 16 px with 18 px titles, facts 17 px, subheadings 19 px. Line spacing unchanged.
+- Titles (buy card `h1`, description `h2`/`h3`) break into even lines with `text-wrap: balance`, so "Better Conversations at Work" splits as "Better Conversations / at Work".
+
+After deploy: LiteSpeed Cache → Purge All.
+
 ## 0.7.7 — 2026-11-29
 
 Course product descriptions in the Course Card style (reference: `/better-conversations-at-work/`). CSS only (`assets/tbt-shop.css`, new block at the end); no PHP, no new options.
