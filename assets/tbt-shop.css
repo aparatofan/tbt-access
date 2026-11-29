@@ -2237,17 +2237,35 @@ body.tbt-shop .tbt-shop-own-actions {
    simply drawn in full.
    ========================================================================== */
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc,
-body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc,
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course {
 	--tbt-course-accent: #C8553D;
 	--tbt-course-accent-text: color-mix(in srgb, var(--tbt-course-accent) 88%, #000);
 	--tbt-course-grad-x: linear-gradient(90deg, var(--tbt-shop-blue) 0%, var(--tbt-shop-blue) 20%, var(--tbt-course-accent) 100%);
 	--tbt-course-grad-y: linear-gradient(180deg, var(--tbt-shop-blue), var(--tbt-course-accent));
 }
 
+/* Layout: a course description runs full width under the picture and the
+   buy card (the Course Card reads as a page, not a side column). Only when
+   the description uses the .tbt-course wrapper; other products keep the
+   two-column layout. */
+
+@media (min-width: 861px) {
+	body.tbt-shop.tbt-shop--product div.product:has(> .tbt-shop-desc .tbt-course) > .summary,
+	body.tbt-shop.tbt-shop--product div.product:has(> .tbt-shop-desc .tbt-course) > .clearfix > .summary {
+		grid-row: 1;
+	}
+
+	body.tbt-shop.tbt-shop--product div.product > .tbt-shop-desc:has(.tbt-course) {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		margin-top: 44px;
+	}
+}
+
 /* Headings ---------------------------------------------------------------- */
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc h2 {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h2 {
 	position: relative;
 	margin: 0 0 20px !important;
 	padding: 0 0 16px !important;
@@ -2261,7 +2279,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc h2 {
 	view-timeline-name: --tbtc-h2;
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc h2::after {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h2::after {
 	content: "";
 	position: absolute;
 	left: 0;
@@ -2272,7 +2290,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc h2::after {
 	background: var(--tbt-course-grad-x);
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc h3 {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h3 {
 	position: relative;
 	margin: 36px 0 16px !important;
 	padding: 2px 0 2px 19px !important;
@@ -2286,7 +2304,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc h3 {
 	view-timeline-name: --tbtc-h3;
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc h3::before {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h3::before {
 	content: "";
 	position: absolute;
 	left: 0;
@@ -2300,22 +2318,22 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc h3::before {
 
 /* Text -------------------------------------------------------------------- */
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc strong,
-body.tbt-shop.tbt-shop--product .tbt-shop-desc b {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc strong,
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc b {
 	font-weight: 700;
 	color: var(--tbt-shop-blue);
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc em {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc em {
 	color: var(--tbt-course-accent-text);
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc h2 + p,
-body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero + p {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h2 + p,
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-hero + p {
 	font-size: calc(var(--tbt-fs-body) + 2px);
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc p.tbt-course-note {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc p.tbt-course-note {
 	margin-top: 14px;
 	font-size: var(--tbt-fs-small);
 	line-height: 1.55;
@@ -2324,7 +2342,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc p.tbt-course-note {
 
 /* Illustration ------------------------------------------------------------ */
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-hero {
 	margin: 0 0 20px !important;
 	padding: 0 !important;
 	overflow: hidden;
@@ -2334,7 +2352,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero {
 	view-timeline-name: --tbtc-hero;
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero img {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-hero img {
 	display: block;
 	width: 100%;
 	height: auto;
@@ -2343,7 +2361,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero img {
 
 /* Lists → numbered cards ----------------------------------------------------- */
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc ul {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc ul {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 16px;
@@ -2353,7 +2371,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc ul {
 	counter-reset: tbtc-card;
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc ul > li {
 	position: relative;
 	margin: 0 !important;
 	padding: 24px 22px 20px !important;
@@ -2368,7 +2386,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li {
 	view-timeline-name: --tbtc-card;
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li::before {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc ul > li::before {
 	content: counter(tbtc-card, decimal-leading-zero);
 	display: block;
 	margin-bottom: 6px;
@@ -2379,7 +2397,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li::before {
 	color: var(--tbt-course-accent-text);
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li::after {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc ul > li::after {
 	content: "";
 	position: absolute;
 	left: 0;
@@ -2390,7 +2408,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li::after {
 	transform-origin: left;
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li > strong:first-child {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc ul > li > strong:first-child {
 	display: block;
 	margin-bottom: 4px;
 	font-family: var(--tbt-shop-ui);
@@ -2400,7 +2418,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li > strong:first-child {
 
 /* Facts strip --------------------------------------------------------------- */
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
 	gap: 18px 24px;
@@ -2408,13 +2426,13 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts {
 	padding: 0 !important;
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts > div {
 	position: relative;
 	padding: 2px 0 2px 19px;
 	view-timeline-name: --tbtc-fact;
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div::before {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts > div::before {
 	content: "";
 	position: absolute;
 	left: 0;
@@ -2426,7 +2444,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div::before {
 	transform-origin: top;
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts dt {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts dt {
 	margin: 0;
 	font-family: var(--tbt-shop-ui);
 	font-size: 12px;
@@ -2436,7 +2454,7 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts dt {
 	color: var(--tbt-course-accent-text);
 }
 
-body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts dd {
+body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts dd {
 	margin: 4px 0 0;
 	font-family: var(--tbt-shop-content);
 	font-size: calc(var(--tbt-fs-body) + 1px);
@@ -2467,62 +2485,62 @@ body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts dd {
 }
 
 @supports (animation-timeline: view()) {
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc h2::after {
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h2::after {
 		animation: tbtCourseDraw linear both;
 		animation-timeline: --tbtc-h2;
 		animation-range: entry 100% cover 45%;
 	}
 
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc h3::before {
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h3::before {
 		animation: tbtCourseGrowY linear both;
 		animation-timeline: --tbtc-h3;
 		animation-range: entry 100% cover 45%;
 	}
 
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li::after {
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc ul > li::after {
 		animation: tbtCourseGrowX linear both;
 		animation-timeline: --tbtc-card;
 		animation-range: entry 30% cover 45%;
 	}
 
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero img {
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-hero img {
 		animation: tbtCourseZoom linear both;
 		animation-timeline: --tbtc-hero;
 		animation-range: entry 0% cover 50%;
 	}
 
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div::before {
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts > div::before {
 		animation: tbtCourseGrowY linear both;
 		animation-timeline: --tbtc-fact;
 		animation-range: entry 100% cover 38%;
 	}
 
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div:nth-child(2)::before { animation-range: entry 100% cover 42%; }
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div:nth-child(3)::before { animation-range: entry 100% cover 46%; }
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div:nth-child(4)::before { animation-range: entry 100% cover 50%; }
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div:nth-child(5)::before { animation-range: entry 100% cover 54%; }
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts > div:nth-child(2)::before { animation-range: entry 100% cover 42%; }
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts > div:nth-child(3)::before { animation-range: entry 100% cover 46%; }
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts > div:nth-child(4)::before { animation-range: entry 100% cover 50%; }
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts > div:nth-child(5)::before { animation-range: entry 100% cover 54%; }
 }
 
 @media (max-width: 700px) {
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc ul {
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc ul {
 		grid-template-columns: 1fr;
 	}
 
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts {
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts {
 		grid-template-columns: 1fr 1fr;
 	}
 
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc {
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc {
 		line-height: 1.55;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc h2::after,
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc h3::before,
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li::after,
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero img,
-	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div::before {
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h2::after,
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc h3::before,
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc ul > li::after,
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-hero img,
+	body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts > div::before {
 		animation: none !important;
 		transform: none;
 		clip-path: none;
