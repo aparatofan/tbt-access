@@ -1309,21 +1309,18 @@ function tbt_access_renewal_url( $user_id, $key ) {
 }
 
 /* -------------------------------------------------------------------------
- * T6 — My account line
+ * T6 — Checkout note style (the My account line moved to includes/account.php in 0.7.0)
  * ---------------------------------------------------------------------- */
 
 add_action( 'wp_enqueue_scripts', 'tbt_access_enqueue_pass_style', 20 );
 
 /**
- * A few inline rules for the My account line and the checkout note.
+ * A few inline rules for the checkout note.
  *
  * @return void
  */
 function tbt_access_enqueue_pass_style() {
-	$account  = is_user_logged_in() && function_exists( 'is_account_page' ) && is_account_page();
-	$checkout = ! is_user_logged_in() && function_exists( 'is_checkout' ) && is_checkout();
-
-	if ( ! $account && ! $checkout ) {
+	if ( is_user_logged_in() || ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
 		return;
 	}
 
@@ -1331,65 +1328,9 @@ function tbt_access_enqueue_pass_style() {
 	wp_enqueue_style( 'tbt-access-pass' );
 	wp_add_inline_style(
 		'tbt-access-pass',
-		'.tbt-access-pass{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:24px 0;padding:14px 18px;'
-		. 'border:1px solid var(--tbt-border,#D8E3F0);border-left:4px solid var(--tbt-blue,#0856C9);'
-		. 'border-radius:var(--tbt-radius-control,12px);background:var(--tbt-selected-bg,#EDF4FF);'
-		. 'color:var(--tbt-ink,#1F2937);font-family:var(--tbt-font-ui,"Roboto",sans-serif);font-size:16px;line-height:1.5}'
-		. '.tbt-access-pass--expired{border-left-color:var(--tbt-error,#C62828);background:var(--tbt-error-bg,#FFF1F1)}'
-		. '.tbt-access-pass .tbt-access-pass__link{font-weight:600;color:var(--tbt-blue,#0856C9);text-decoration:underline}'
-		. '.tbt-access-courses{flex-direction:column;align-items:flex-start;gap:8px}'
-		. '.tbt-access-courses .tbt-access-courses__list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}'
-		. '.tbt-access-courses .tbt-access-courses__list li{margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px}'
-		. '.tbt-access-checkout-note{margin:0 0 12px;padding:10px 14px;border-radius:var(--tbt-radius-control,12px);'
+		'.tbt-access-checkout-note{margin:0 0 12px;padding:10px 14px;border-radius:var(--tbt-radius-control,12px);'
 		. 'background:var(--tbt-selected-bg,#EDF4FF);color:var(--tbt-ink,#1F2937)}'
 	);
-}
-
-add_action( 'woocommerce_account_dashboard', 'tbt_access_account_pass_line' );
-
-/**
- * "Dostęp do platformy: …" on the signed-in My account dashboard.
- *
- * Shown only to users who have or had a platform grant.
- *
- * @return void
- */
-function tbt_access_account_pass_line() {
-	try {
-		$user_id = get_current_user_id();
-		$until   = tbt_access_grant_until( $user_id, 'platform' );
-
-		if ( $user_id <= 0 || false === $until ) {
-			return;
-		}
-
-		$state = 'active';
-		$link  = '';
-
-		if ( null === $until ) {
-			$text = 'Dostęp do platformy: bezterminowy';
-		} elseif ( $until > time() ) {
-			$text = 'Dostęp do platformy: do ' . tbt_access_pl_date( $until );
-			$link = 'Przedłuż';
-		} else {
-			$state = 'expired';
-			$text  = 'Dostęp do platformy wygasł ' . tbt_access_pl_date( $until );
-			$link  = 'Odnów';
-		}
-
-		printf(
-			'<div class="tbt-access-pass tbt-access-pass--%1$s" role="status"><span>%2$s</span>%3$s</div>',
-			esc_attr( $state ),
-			esc_html( $text ),
-			'' === $link ? '' : sprintf(
-				'<a class="tbt-access-pass__link" href="%1$s">%2$s</a>',
-				esc_url( tbt_access_renewal_url( $user_id, 'platform' ) ),
-				esc_html( $link )
-			)
-		);
-	} catch ( \Throwable $e ) {
-		tbt_access_log( 'My account line failed: ' . $e->getMessage() );
-	}
 }
 
 /* -------------------------------------------------------------------------

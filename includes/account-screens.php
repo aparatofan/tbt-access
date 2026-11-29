@@ -56,7 +56,8 @@ function tbt_access_lost_password_url() {
 add_filter( 'the_content', 'tbt_access_account_content', 999 );
 
 /**
- * Swap the whole Divi layout of the account page for the TBT panel.
+ * Swap the whole Divi layout of the account page for the TBT panel
+ * (signed out, 0.2.0) or the TBT frame (signed in, 0.7.0).
  *
  * Priority 999 runs after wpautop, shortcodes and Divi's own wrapping, so the
  * Divi "MY DASHBOARD" section and the [plugin_delete_me] text go too. The
@@ -73,7 +74,10 @@ add_filter( 'the_content', 'tbt_access_account_content', 999 );
 function tbt_access_account_content( $content ) {
 	static $rendered = false;
 
-	if ( $rendered || ! tbt_access_is_signed_out_account_screen() ) {
+	$signed_out = tbt_access_is_signed_out_account_screen();
+	$signed_in  = ! $signed_out && function_exists( 'tbt_access_is_account_screen' ) && tbt_access_is_account_screen();
+
+	if ( $rendered || ( ! $signed_out && ! $signed_in ) ) {
 		return $content;
 	}
 
@@ -86,6 +90,12 @@ function tbt_access_account_content( $content ) {
 	}
 
 	$rendered = true;
+
+	// 0.7.0: signed in, the TBT frame with the account screens
+	// (includes/account.php).
+	if ( $signed_in ) {
+		return tbt_access_account_frame();
+	}
 
 	return '<div class="tbt-access">' . do_shortcode( '[woocommerce_my_account]' ) . '</div>';
 }
