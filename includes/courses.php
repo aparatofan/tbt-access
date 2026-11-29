@@ -124,6 +124,8 @@ function tbt_access_normalise_course( $raw ) {
 		'exclusive'   => ! empty( $raw['exclusive'] ),
 		// 0.7.4: optional course page (where the "Moje kursy" tile leads).
 		'url'         => tbt_access_clean_course_page_url( $raw['url'] ?? '' ),
+		// 0.7.5: optional tile image on "Moje kursy" (wins over the product image).
+		'image'       => tbt_access_clean_course_page_url( $raw['image'] ?? '' ),
 	);
 }
 
@@ -278,6 +280,93 @@ function tbt_access_seed_course_page_urls() {
 }
 
 /**
+ * 0.7.5, once: fill in the tile images Mariusz gave (29 Nov 2026).
+ * Only empty images are filled; matched by key, or by name for the
+ * hand-made courses. Editable afterwards on the course screen.
+ *
+ * @return void
+ */
+function tbt_access_seed_course_images() {
+	if ( get_option( 'tbt_access_course_images_seeded' ) ) {
+		return;
+	}
+
+	$base    = 'https://thebluetree.pl/wp-content/uploads/2026/11/';
+	$by_key  = array(
+		'library'                  => $base . 'feature-cala-biblioteka.jpeg',
+		'course-man-and-society'   => $base . 'feature-man-and-society.jpeg',
+		'course-graphic-designers' => $base . 'feature-english-for-graphic-designers.jpeg',
+	);
+	$by_name = array(
+		'better conversations' => $base . 'feature-better-conversations.jpeg',
+		'private eyes only'    => $base . 'feature-private-eyes-only.jpeg',
+	);
+
+	$courses = tbt_access_courses();
+	$changed = false;
+
+	foreach ( $courses as $key => $course ) {
+		if ( '' !== $course['image'] ) {
+			continue;
+		}
+
+		$name = strtolower( trim( (string) $course['name'] ) );
+		$url  = $by_key[ $key ] ?? ( $by_name[ $name ] ?? '' );
+
+		if ( '' !== $url ) {
+			$courses[ $key ]['image'] = $url;
+			$changed                  = true;
+		}
+	}
+
+	if ( $changed ) {
+		tbt_access_save_courses( $courses );
+	}
+
+	update_option( 'tbt_access_course_images_seeded', TBT_ACCESS_VERSION, true );
+}
+
+/**
+ * The tile image for a course on "Moje kursy" (0.7.5): the course's own
+ * image if set, else the product's featured image, else ''.
+ *
+ * @param string $key   Course key.
+ * @param array  $attrs <img> attributes.
+ * @return string <img> HTML or ''.
+ */
+function tbt_access_course_tile_image( $key, array $attrs ) {
+	$course = tbt_access_course( $key );
+
+	if ( ! $course ) {
+		return '';
+	}
+
+	if ( '' !== $course['image'] ) {
+		$id = (int) attachment_url_to_postid( $course['image'] );
+
+		if ( $id > 0 ) {
+			$html = (string) wp_get_attachment_image( $id, 'medium_large', false, $attrs );
+
+			if ( '' !== $html ) {
+				return $html;
+			}
+		}
+
+		$out = '<img src="' . esc_url( $course['image'] ) . '"';
+		foreach ( $attrs as $name => $value ) {
+			$out .= ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
+		}
+
+		return $out . '>';
+	}
+
+	$product_id = tbt_access_course_product( (string) $key );
+	$thumb      = $product_id ? (int) get_post_thumbnail_id( $product_id ) : 0;
+
+	return $thumb > 0 ? (string) wp_get_attachment_image( $thumb, 'medium_large', false, $attrs ) : '';
+}
+
+/**
  * Seed the registry if the option is missing, and default enforcement to off.
  *
  * Only a missing option is seeded: a registry emptied by hand stays empty.
@@ -293,6 +382,7 @@ function tbt_access_courses_upgrade() {
 		}
 
 		tbt_access_seed_course_page_urls();
+		tbt_access_seed_course_images();
 
 		if ( false === get_option( 'tbt_access_enforce' ) ) {
 			add_option( 'tbt_access_enforce', 'off', '', true );
@@ -1335,6 +1425,7 @@ function tbt_access_courses_edit_view( $is_new ) {
 			'collections' => array(),
 			'exclusive'   => false,
 			'url'         => '',
+			'image'       => '',
 		)
 	);
 
@@ -1374,6 +1465,14 @@ function tbt_access_courses_edit_view( $is_new ) {
 				<th scope="row"><label for="tbt_course_url"><?php esc_html_e( 'Course page URL', 'tbt-access' ); ?></label></th>
 				<td><input type="url" class="large-text code" id="tbt_course_url" name="url" value="<?php echo esc_attr( $values['url'] ); ?>" placeholder="https://thebluetree.pl/…">
 				<p class="description"><?php esc_html_e( 'Where the course tile on My account ("Przejdź do kursu") leads. Leave empty to use the automatic link (the product page for a collection course, otherwise the first category).', 'tbt-access' ); ?></p></td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="tbt_course_image"><?php esc_html_e( 'Tile image URL', 'tbt-access' ); ?></label></th>
+				<td><input type="url" class="large-text code" id="tbt_course_image" name="image" value="<?php echo esc_attr( $values['image'] ); ?>" placeholder="https://thebluetree.pl/wp-content/uploads/…">
+				<?php if ( '' !== $values['image'] && wp_http_validate_url( $values['image'] ) ) : ?>
+					<p><img src="<?php echo esc_url( $values['image'] ); ?>" alt="" style="max-width:240px;height:auto;border-radius:8px"></p>
+				<?php endif; ?>
+				<p class="description"><?php esc_html_e( 'Picture on the course tile on My account (16:9 works best). Copy the File URL from Media Library. Leave empty to use the product\'s featured image, or the blue tree when there is none.', 'tbt-access' ); ?></p></td>
 			</tr>
 			<tr>
 				<th scope="row"><?php esc_html_e( 'Categories', 'tbt-access' ); ?></th>
@@ -1444,6 +1543,7 @@ function tbt_access_course_save() {
 	$posts    = tbt_access_parse_id_list( isset( $_POST['posts'] ) ? wp_unslash( $_POST['posts'] ) : '' );
 	$excl     = ! empty( $_POST['exclusive'] );
 	$url_raw  = isset( $_POST['url'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['url'] ) ) ) : '';
+	$img_raw  = isset( $_POST['image'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['image'] ) ) ) : '';
 	$cols     = isset( $_POST['tbt_collections'] ) ? array_values( array_unique( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['tbt_collections'] ) ) ) ) ) : array();
 	// phpcs:enable
 
@@ -1526,6 +1626,12 @@ function tbt_access_course_save() {
 		$problems[] = __( 'The course page URL must start with http:// or https://.', 'tbt-access' );
 	}
 
+	$img = tbt_access_clean_course_page_url( $img_raw );
+
+	if ( '' !== $img_raw && '' === $img ) {
+		$problems[] = __( 'The tile image URL must start with http:// or https://.', 'tbt-access' );
+	}
+
 	$record = array(
 		'key'         => $key,
 		'name'        => $name,
@@ -1536,6 +1642,7 @@ function tbt_access_course_save() {
 		'collections' => $cols,
 		'exclusive'   => $excl,
 		'url'         => '' !== $url_raw && '' === $url ? $url_raw : $url,
+		'image'       => '' !== $img_raw && '' === $img ? $img_raw : $img,
 	);
 
 	if ( $problems ) {
