@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.3 — 2026-11-29
+
+Clickable student tiles on the teacher's dashboard. No data changes; no files renamed.
+
+- **"Moi uczniowie" tiles link to the students page** (`templates/myaccount/dashboard.php`, `includes/account.php`, `assets/tbt-account.css`). Each tile holds an `<a>` that fills it, to the same URL as "Zobacz wszystkich →" (`tbt_access_account_links()['students']`), with `aria-label` "{imię i nazwisko} – otwórz Moi uczniowie" (new text `students_open`). No students page → plain tiles as before.
+- Hover and keyboard focus as the course tiles: lifted 2 px, shadow, border `#B9CCE8`; the coloured left stripe stays. The link has a visible focus ring. With `prefers-reduced-motion: reduce` there is no lift (now also for the course tiles).
+
+After deploy (Mariusz): merge, then LiteSpeed Cache → Toolbox → **Purge All** and Ctrl+F5.
+
 ## 0.7.2 — 2026-11-29
 
 Two menu fixes after testing 0.7.1 live. No data changes; no files renamed.
