@@ -11,6 +11,48 @@
 
 	var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+	// 0.7.1: the sticky menu sits 16 px under whatever is fixed at the top
+	// (Divi's #main-header with et_fixed_nav, its #top-header, the admin
+	// bar). Divi shrinks its header on scroll, so re-measure then too.
+	var fixedTop = ['#wpadminbar', '#top-header', '#main-header', '.et-l--header'];
+	var queued = false;
+
+	function measure() {
+		queued = false;
+		var bottom = 0;
+		fixedTop.forEach(function (sel) {
+			var el = document.querySelector(sel);
+			if (!el) {
+				return;
+			}
+			var pos = window.getComputedStyle(el).position;
+			if (pos !== 'fixed' && pos !== 'sticky') {
+				return;
+			}
+			var r = el.getBoundingClientRect();
+			if (r.height > 0 && r.top < 200 && r.bottom > bottom) {
+				bottom = r.bottom;
+			}
+		});
+		if (bottom > 0) {
+			frame.style.setProperty('--tbt-acct-sticky-top', Math.round(bottom + 16) + 'px');
+		} else {
+			frame.style.removeProperty('--tbt-acct-sticky-top');
+		}
+	}
+
+	function queue() {
+		if (!queued) {
+			queued = true;
+			window.requestAnimationFrame(measure);
+		}
+	}
+
+	measure();
+	window.addEventListener('scroll', queue, { passive: true });
+	window.addEventListener('resize', queue);
+	window.addEventListener('load', queue);
+
 	// "Anuluj" closes the <details> panel.
 	frame.addEventListener('click', function (e) {
 		var btn = e.target.closest ? e.target.closest('[data-tbt-close]') : null;

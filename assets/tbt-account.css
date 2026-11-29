@@ -183,14 +183,20 @@ body.tbt-account .woocommerce-error {
 }
 
 /* --------------------------------------------------------------------------
-   Layout: menu 240 px on the left (sticky from 861 px), content on the right
+   Layout (0.7.1: mobile first, no :has()).
+
+   .tbt-acct-layout is set in PHP on .tbt-shop-body when WooCommerce printed
+   our menu. Up to 860 px: one column, the menu one horizontal scrolling row
+   above the content. From 861 px: menu 240 px on the left (sticky), content
+   on the right. Key properties carry !important because Divi and
+   WooCommerce style the same elements (floats, widths, display).
    -------------------------------------------------------------------------- */
 
-body.tbt-account .tbt-shop-frame .woocommerce:has(> .woocommerce-MyAccount-navigation) {
-	display: grid;
-	grid-template-columns: 240px minmax(0, 1fr);
-	gap: calc(32px * var(--tbt-step));
-	align-items: start;
+body.tbt-account .tbt-shop-frame .tbt-acct-layout > .woocommerce {
+	display: flex !important;
+	flex-direction: column !important;
+	align-items: stretch !important;
+	gap: 20px;
 }
 
 body.tbt-account .tbt-shop-frame .woocommerce::before,
@@ -202,6 +208,7 @@ body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-navigation,
 body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content {
 	float: none !important;
 	width: auto !important;
+	max-width: none !important;
 	margin: 0 !important;
 	padding: 0;
 }
@@ -223,15 +230,31 @@ body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-err
 	margin: 0 !important;
 }
 
-/* Menu ---------------------------------------------------------------------- */
+/* Menu: phones and tablets (up to 860 px) — one horizontal scrolling row. -- */
 
-body.tbt-account .tbt-acct-nav {
-	position: sticky;
-	top: calc(var(--tbt-acct-sticky) + var(--tbt-acct-sticky-bar, 0px));
-	padding: 10px !important;
+body.tbt-account .tbt-shop-frame .tbt-acct-nav {
+	position: static !important;
+	display: flex !important;
+	flex-direction: row !important;
+	flex-wrap: nowrap !important;
+	align-items: center;
+	gap: 4px;
+	width: 100% !important;
+	min-width: 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 6px !important;
 	border: 1px solid var(--tbt-shop-border);
 	border-radius: 14px;
 	background: #FFFFFF;
+	scrollbar-width: thin;
+	-webkit-overflow-scrolling: touch;
+}
+
+body.tbt-account .tbt-shop-frame .tbt-acct-nav__group,
+body.tbt-account .tbt-shop-frame .tbt-acct-nav__sep,
+body.tbt-account .tbt-shop-frame .tbt-acct-nav__ext {
+	display: none !important;
 }
 
 body.tbt-account .tbt-shop-frame .tbt-acct-nav__group {
@@ -247,15 +270,18 @@ body.tbt-account .tbt-shop-frame .tbt-acct-nav__group:first-child {
 }
 
 body.tbt-account .tbt-shop-frame .tbt-acct-nav__link {
-	display: flex;
+	display: flex !important;
+	flex: none;
 	align-items: center;
 	gap: 10px;
-	min-height: 42px;
+	min-height: 40px;
+	margin: 0;
 	padding: 8px 12px;
 	border-radius: 10px;
 	color: var(--tbt-shop-ink);
 	font: 500 calc(var(--tbt-fs-body) - 1px)/1.3 var(--tbt-shop-ui);
 	text-decoration: none;
+	white-space: nowrap;
 }
 
 body.tbt-account .tbt-shop-frame .tbt-acct-nav__link:hover {
@@ -266,7 +292,7 @@ body.tbt-account .tbt-shop-frame .tbt-acct-nav__link:hover {
 body.tbt-account .tbt-shop-frame .tbt-acct-nav__link[aria-current="page"] {
 	background: var(--tbt-shop-info-bg);
 	color: var(--tbt-shop-blue);
-	box-shadow: inset 3px 0 0 var(--tbt-shop-blue);
+	box-shadow: inset 0 -3px 0 var(--tbt-shop-blue);
 }
 
 body.tbt-account .tbt-acct-nav__link .tbt-acct-icon {
@@ -297,35 +323,42 @@ body.tbt-account .tbt-shop-frame .tbt-acct-nav__link--out {
 	color: var(--tbt-shop-muted);
 }
 
-@media (max-width: 860px) {
-	body.tbt-account .tbt-shop-frame .woocommerce:has(> .woocommerce-MyAccount-navigation) {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 20px;
+/* Menu: from 861 px — the left column, sticky under the site header.
+   --tbt-acct-sticky-top is set by tbt-account.js (fixed header height +
+   16 px); without JS: 24 px, or 104 px with Divi's fixed header. */
+
+@media (min-width: 861px) {
+	body.tbt-account .tbt-shop-frame .tbt-acct-layout > .woocommerce {
+		display: grid !important;
+		grid-template-columns: 240px minmax(0, 1fr);
+		gap: calc(32px * var(--tbt-step));
+		align-items: start !important;
 	}
 
-	body.tbt-account .tbt-acct-nav {
-		position: static;
-		display: flex;
-		gap: 4px;
-		overflow-x: auto;
-		padding: 6px !important;
-		scrollbar-width: thin;
+	body.tbt-account .tbt-shop-frame .tbt-acct-nav {
+		position: sticky !important;
+		top: var(--tbt-acct-sticky-top, calc(var(--tbt-acct-sticky) + var(--tbt-acct-sticky-bar, 0px)));
+		display: block !important;
+		overflow: visible;
+		padding: 10px !important;
 	}
 
 	body.tbt-account .tbt-shop-frame .tbt-acct-nav__group,
-	body.tbt-account .tbt-acct-nav__sep,
-	body.tbt-account .tbt-acct-nav__ext {
-		display: none;
+	body.tbt-account .tbt-shop-frame .tbt-acct-nav__sep {
+		display: block !important;
+	}
+
+	body.tbt-account .tbt-shop-frame .tbt-acct-nav__ext {
+		display: inline !important;
 	}
 
 	body.tbt-account .tbt-shop-frame .tbt-acct-nav__link {
-		flex: none;
-		min-height: 40px;
-		white-space: nowrap;
+		min-height: 42px;
+		white-space: normal;
 	}
 
 	body.tbt-account .tbt-shop-frame .tbt-acct-nav__link[aria-current="page"] {
-		box-shadow: inset 0 -3px 0 var(--tbt-shop-blue);
+		box-shadow: inset 3px 0 0 var(--tbt-shop-blue);
 	}
 }
 
