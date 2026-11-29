@@ -2210,3 +2210,321 @@ body.tbt-shop .tbt-shop-own-actions {
 		font-size: var(--tbt-fs-body);
 	}
 }
+
+/* ==========================================================================
+   0.7.7 — Course descriptions in the Course Card style
+   (reference: /better-conversations-at-work/)
+
+   Plain HTML from the product editor is styled automatically, so every
+   course product gets the same look without classes:
+     h2      blue capitals + a blue → accent underline that draws itself
+     h3      blue capitals + a blue → accent side bar that grows
+     ul      numbered cards (01, 02 …) with a blue → accent top bar;
+             a <strong> at the start of an item becomes the card title
+     strong  TBT blue;  em  accent
+   Optional blocks:
+     figure.tbt-course-hero      a wide illustration (rounded, shadow)
+     dl.tbt-course-facts         label/value strip (<div><dt>…</dt><dd>…</dd></div>)
+     p.tbt-course-note           small muted line
+   Accent: terracotta #C8553D by default. Another course can set its own
+   by wrapping the description in
+     <div class="tbt-course" style="--tbt-course-accent:#…">
+   The accent is used only inside course descriptions; the rest of the
+   shop keeps its no-orange rule.
+
+   Lines and bars grow while scrolling where the browser supports
+   scroll-driven animations; elsewhere (and with reduced motion) they are
+   simply drawn in full.
+   ========================================================================== */
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc,
+body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course {
+	--tbt-course-accent: #C8553D;
+	--tbt-course-accent-text: color-mix(in srgb, var(--tbt-course-accent) 88%, #000);
+	--tbt-course-grad-x: linear-gradient(90deg, var(--tbt-shop-blue) 0%, var(--tbt-shop-blue) 20%, var(--tbt-course-accent) 100%);
+	--tbt-course-grad-y: linear-gradient(180deg, var(--tbt-shop-blue), var(--tbt-course-accent));
+}
+
+/* Headings ---------------------------------------------------------------- */
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc h2 {
+	position: relative;
+	margin: 0 0 20px !important;
+	padding: 0 0 16px !important;
+	font-family: var(--tbt-shop-ui) !important;
+	font-size: clamp(24px, 2.4vw, 30px) !important;
+	font-weight: 700 !important;
+	line-height: 1.25 !important;
+	letter-spacing: .04em !important;
+	text-transform: uppercase !important;
+	color: var(--tbt-shop-blue) !important;
+	view-timeline-name: --tbtc-h2;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc h2::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 100%;
+	height: 5px;
+	border-radius: 3px;
+	background: var(--tbt-course-grad-x);
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc h3 {
+	position: relative;
+	margin: 36px 0 16px !important;
+	padding: 2px 0 2px 19px !important;
+	font-family: var(--tbt-shop-ui) !important;
+	font-size: 20px !important;
+	font-weight: 700 !important;
+	line-height: 1.3 !important;
+	letter-spacing: .04em !important;
+	text-transform: uppercase !important;
+	color: var(--tbt-shop-blue) !important;
+	view-timeline-name: --tbtc-h3;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc h3::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 5px;
+	border-radius: 3px;
+	background: var(--tbt-course-grad-y);
+	transform-origin: top;
+}
+
+/* Text -------------------------------------------------------------------- */
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc strong,
+body.tbt-shop.tbt-shop--product .tbt-shop-desc b {
+	font-weight: 700;
+	color: var(--tbt-shop-blue);
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc em {
+	color: var(--tbt-course-accent-text);
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc h2 + p,
+body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero + p {
+	font-size: calc(var(--tbt-fs-body) + 2px);
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc p.tbt-course-note {
+	margin-top: 14px;
+	font-size: var(--tbt-fs-small);
+	line-height: 1.55;
+	color: var(--tbt-shop-muted);
+}
+
+/* Illustration ------------------------------------------------------------ */
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero {
+	margin: 0 0 20px !important;
+	padding: 0 !important;
+	overflow: hidden;
+	border-radius: 14px;
+	box-shadow: 0 14px 32px -20px rgba(8, 86, 201, .55);
+	line-height: 0;
+	view-timeline-name: --tbtc-hero;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero img {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 0 !important;
+}
+
+/* Lists → numbered cards ----------------------------------------------------- */
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc ul {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	margin: 0 0 8px !important;
+	padding: 0 !important;
+	list-style: none !important;
+	counter-reset: tbtc-card;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li {
+	position: relative;
+	margin: 0 !important;
+	padding: 24px 22px 20px !important;
+	overflow: hidden;
+	list-style: none !important;
+	background: var(--tbt-shop-surface);
+	border: 1px solid var(--tbt-shop-border);
+	border-radius: 14px;
+	font-size: var(--tbt-fs-small);
+	line-height: 1.6;
+	counter-increment: tbtc-card;
+	view-timeline-name: --tbtc-card;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li::before {
+	content: counter(tbtc-card, decimal-leading-zero);
+	display: block;
+	margin-bottom: 6px;
+	font-family: var(--tbt-shop-identity);
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: .15em;
+	color: var(--tbt-course-accent-text);
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 5px;
+	background: var(--tbt-course-grad-x);
+	transform-origin: left;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li > strong:first-child {
+	display: block;
+	margin-bottom: 4px;
+	font-family: var(--tbt-shop-ui);
+	font-size: 17px;
+	line-height: 1.35;
+}
+
+/* Facts strip --------------------------------------------------------------- */
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+	gap: 18px 24px;
+	margin: 0 !important;
+	padding: 0 !important;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div {
+	position: relative;
+	padding: 2px 0 2px 19px;
+	view-timeline-name: --tbtc-fact;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 5px;
+	border-radius: 3px;
+	background: var(--tbt-course-grad-y);
+	transform-origin: top;
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts dt {
+	margin: 0;
+	font-family: var(--tbt-shop-ui);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: .18em;
+	text-transform: uppercase;
+	color: var(--tbt-course-accent-text);
+}
+
+body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts dd {
+	margin: 4px 0 0;
+	font-family: var(--tbt-shop-content);
+	font-size: calc(var(--tbt-fs-body) + 1px);
+	line-height: 1.3;
+	color: var(--tbt-shop-ink);
+}
+
+/* Scroll-driven growth (Chrome, Edge, Safari 26+) ---------------------------- */
+
+@keyframes tbtCourseDraw {
+	from { clip-path: inset(0 100% 0 0 round 3px); }
+	to   { clip-path: inset(0 0 0 0 round 3px); }
+}
+
+@keyframes tbtCourseGrowX {
+	from { transform: scaleX(0); }
+	to   { transform: scaleX(1); }
+}
+
+@keyframes tbtCourseGrowY {
+	from { transform: scaleY(0); }
+	to   { transform: scaleY(1); }
+}
+
+@keyframes tbtCourseZoom {
+	from { transform: scale(1.06); }
+	to   { transform: scale(1); }
+}
+
+@supports (animation-timeline: view()) {
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc h2::after {
+		animation: tbtCourseDraw linear both;
+		animation-timeline: --tbtc-h2;
+		animation-range: entry 100% cover 45%;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc h3::before {
+		animation: tbtCourseGrowY linear both;
+		animation-timeline: --tbtc-h3;
+		animation-range: entry 100% cover 45%;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li::after {
+		animation: tbtCourseGrowX linear both;
+		animation-timeline: --tbtc-card;
+		animation-range: entry 30% cover 45%;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero img {
+		animation: tbtCourseZoom linear both;
+		animation-timeline: --tbtc-hero;
+		animation-range: entry 0% cover 50%;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div::before {
+		animation: tbtCourseGrowY linear both;
+		animation-timeline: --tbtc-fact;
+		animation-range: entry 100% cover 38%;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div:nth-child(2)::before { animation-range: entry 100% cover 42%; }
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div:nth-child(3)::before { animation-range: entry 100% cover 46%; }
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div:nth-child(4)::before { animation-range: entry 100% cover 50%; }
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div:nth-child(5)::before { animation-range: entry 100% cover 54%; }
+}
+
+@media (max-width: 700px) {
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc ul {
+		grid-template-columns: 1fr;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts {
+		grid-template-columns: 1fr 1fr;
+	}
+
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc {
+		line-height: 1.55;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc h2::after,
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc h3::before,
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc ul > li::after,
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-hero img,
+	body.tbt-shop.tbt-shop--product .tbt-shop-desc .tbt-course-facts > div::before {
+		animation: none !important;
+		transform: none;
+		clip-path: none;
+	}
+}
