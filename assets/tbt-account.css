@@ -18,15 +18,6 @@ body.tbt-account {
 	--tbt-acct-le: #660000;
 	--tbt-acct-gi: #663366;
 	--tbt-acct-pd: #006600;
-	--tbt-acct-sticky: 24px;
-}
-
-body.tbt-account.et_fixed_nav {
-	--tbt-acct-sticky: 104px;
-}
-
-body.tbt-account.admin-bar {
-	--tbt-acct-sticky-bar: 32px;
 }
 
 /* Small shared bits --------------------------------------------------------- */
@@ -187,7 +178,7 @@ body.tbt-account .woocommerce-error {
 
    .tbt-acct-layout is set in PHP on .tbt-shop-body when WooCommerce printed
    our menu. Up to 860 px: one column, the menu one horizontal scrolling row
-   above the content. From 861 px: menu 240 px on the left (sticky), content
+   above the content. From 861 px: menu 240 px on the left, content
    on the right. Key properties carry !important because Divi and
    WooCommerce style the same elements (floats, widths, display).
    -------------------------------------------------------------------------- */
@@ -234,6 +225,7 @@ body.tbt-account .tbt-shop-frame .woocommerce-MyAccount-content .woocommerce-err
 
 body.tbt-account .tbt-shop-frame .tbt-acct-nav {
 	position: static !important;
+	flex: none !important; /* 0.7.2: the site gives the nav flex: 0 0 260px; in a column that became its height */
 	display: flex !important;
 	flex-direction: row !important;
 	flex-wrap: nowrap !important;
@@ -323,9 +315,9 @@ body.tbt-account .tbt-shop-frame .tbt-acct-nav__link--out {
 	color: var(--tbt-shop-muted);
 }
 
-/* Menu: from 861 px — the left column, sticky under the site header.
-   --tbt-acct-sticky-top is set by tbt-account.js (fixed header height +
-   16 px); without JS: 24 px, or 104 px with Divi's fixed header. */
+/* Menu: from 861 px — the left column. Not sticky (0.7.2): Divi sets
+   overflow-x: hidden on html and body, so body becomes the scroll container
+   and position: sticky never takes effect; the menu is short anyway. */
 
 @media (min-width: 861px) {
 	body.tbt-account .tbt-shop-frame .tbt-acct-layout > .woocommerce {
@@ -336,8 +328,6 @@ body.tbt-account .tbt-shop-frame .tbt-acct-nav__link--out {
 	}
 
 	body.tbt-account .tbt-shop-frame .tbt-acct-nav {
-		position: sticky !important;
-		top: var(--tbt-acct-sticky-top, calc(var(--tbt-acct-sticky) + var(--tbt-acct-sticky-bar, 0px)));
 		display: block !important;
 		overflow: visible;
 		padding: 10px !important;
