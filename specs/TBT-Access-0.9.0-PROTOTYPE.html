@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TBT Access admin</title>
+<style>
+/* VOICE: plain, operational wp-admin screen — calm, compact, nothing decorative.
+   IDEA: a librarian's card index — find the person, see every key they hold on one card.
+   PICTURE: the person card (or the course holders table) is the working thing.
+   COLOUR and TYPE: WordPress admin greys and #2271b1 controls, TBT blue #0859C6 only for the brand mark; system UI font.
+   LAYOUT: wp-admin chrome (bar + left menu), tabs, one wide work area. */
+:root{color-scheme:light;--bg:#f0f0f1;--card:#fff;--ink:#1d2327;--mute:#646970;--line:#dcdcde;--wp:#2271b1;--wpd:#135e96;--tbt:#0859C6;--ok:#00a32a;--okbg:#edfaef;--warn:#996800;--warnbg:#fcf9e8;--bad:#d63638;--badbg:#fcf0f1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{height:32px;background:#1d2327;color:#f0f0f1;display:flex;align-items:center;gap:18px;padding:0 12px;font-size:13px}
+.bar b{color:#fff}
+.shell{display:grid;grid-template-columns:160px minmax(0,1fr);min-height:calc(100vh - 32px)}
+.side{background:#1d2327;color:#f0f0f1;font-size:14px;padding-top:8px}
+.side a{display:block;padding:7px 12px;color:#f0f0f1;text-decoration:none}
+.side .on{background:var(--wp);color:#fff;font-weight:600}
+.side .sub a{padding:5px 12px 5px 22px;font-size:13px;color:#c3c4c7;background:#2c3338}
+.side .sub a.cur{color:#fff;font-weight:600}
+.side .dim{color:#a7aaad}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--tbt);vertical-align:-3px;margin-right:6px;box-shadow:inset 0 0 0 4px #1d2327}
+.on .dot{box-shadow:inset 0 0 0 4px var(--wp)}
+.wrap{padding:10px 24px 60px;max-width:1240px}
+h1{font-size:23px;font-weight:400;margin:14px 0 6px}
+.lead{color:var(--mute);margin:0 0 14px}
+.tabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid #c3c4c7;margin-bottom:18px}
+.tabs button{border:1px solid #c3c4c7;border-bottom:0;background:#dcdcde;margin:0 6px -1px 0;padding:6px 12px;font-size:14px;font-weight:600;color:#50575e;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg);color:#000;border-bottom:1px solid var(--bg)}
+.note{font-size:12px;color:var(--mute);margin:0 0 10px}
+@media(max-width:780px){.shell{grid-template-columns:minmax(0,1fr)}.side{display:none}.wrap{padding:10px 14px 60px}}
+</style>
+<div class="bar"><span>⌂ <b>THE BLUE TREE</b></span><span>Produkcja</span><span style="margin-left:auto">Howdy, Mariusz</span></div>
+<div class="shell">
+<nav class="side" aria-label="Admin menu">
+  <a class="dim" href="#">Dashboard</a><a class="dim" href="#">Posts</a><a class="dim" href="#">WooCommerce</a><a class="dim" href="#">Products</a><a class="dim" href="#">Users</a><a class="dim" href="#">TBT</a>
+  <a class="on" href="#"><span class="dot"></span>TBT Access</a>
+  <div class="sub" id="subnav"></div>
+  <a class="dim" href="#">Snippets</a><a class="dim" href="#">Settings</a>
+</nav>
+<main class="wrap">
+  <h1>TBT Access</h1>
+  <p class="lead">Who can open what: platform pass, the whole library and courses.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <p class="note">Prototype · the people, e-mails and orders here are made up; the courses are the real ones from the site (4 Dec 2026).</p>
+  <section id="v-people"></section>
+  <section id="v-course" hidden></section>
+  <section id="v-setup" hidden></section>
+  <section id="v-profile" hidden></section>
+</main>
+</div>
+
+<style>
+.search{position:relative;max-width:560px}
+.search input{width:100%;height:40px;padding:0 12px 0 36px;border:1px solid #8c8f94;border-radius:4px;font-size:16px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23646970' stroke-width='2.4'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px 12px}
+.search input:focus{outline:2px solid var(--wp);outline-offset:-1px;border-color:var(--wp)}
+.sugg{position:absolute;z-index:5;left:0;right:0;top:42px;background:#fff;border:1px solid #c3c4c7;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.12);margin:0;padding:4px 0;list-style:none}
+.sugg li{padding:8px 12px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
+.sugg li[aria-selected=true],.sugg li:hover{background:#f0f6fc}
+.sugg small{color:var(--mute)}
+.sugg mark{background:#fff2a8;padding:0}
+.sugg .none{color:var(--mute);cursor:default}
+.recent{margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.chipb{border:1px solid #c3c4c7;background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer;color:var(--ink);font-size:13px}
+.chipb:hover{border-color:var(--wp);color:var(--wp)}
+.card{background:var(--card);border:1px solid #c3c4c7;box-shadow:0 1px 1px rgba(0,0,0,.04);margin-top:18px}
+.ph{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:18px;font-weight:600}
+.ph .meta{color:var(--mute);font-size:13px}
+.ph a{color:var(--wp);font-size:13px}
+.grp{padding:4px 18px 10px}
+.grp h3{font-size:12px;font-weight:600;color:var(--mute);margin:14px 0 4px;text-transform:none}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:10px 0;border-top:1px solid #f0f0f1}
+.row:first-of-type{border-top:0}
+.nm{font-weight:600}
+.nm small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.st{display:inline-block;font-size:12px;font-weight:600;border-radius:3px;padding:2px 8px;white-space:nowrap}
+.st.on{background:var(--okbg);color:#00701a}
+.st.until{background:#f0f6fc;color:var(--wpd)}
+.st.exp{background:var(--warnbg);color:var(--warn)}
+.st.off{background:#f6f7f7;color:var(--mute);font-weight:400}
+.src{display:block;font-size:12px;color:var(--mute);margin-top:3px}
+.src a{color:var(--wp)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.btn{min-height:32px;padding:0 10px;border:1px solid var(--wp);color:var(--wp);background:#f6f7f7;border-radius:3px;cursor:pointer;font-size:13px;white-space:nowrap}
+.btn:hover{background:#f0f0f1;color:var(--wpd);border-color:var(--wpd)}
+.btn.pri{background:var(--wp);color:#fff}.btn.pri:hover{background:var(--wpd)}
+.btn.del{border-color:transparent;background:none;color:var(--bad);text-decoration:underline}
+.btn:focus-visible,.chipb:focus-visible,.tabs button:focus-visible{outline:2px solid var(--wp);outline-offset:1px}
+.pop{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:#f6f7f7;border:1px solid var(--line);padding:10px 12px;border-radius:3px}
+.pop label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.pop input[type=date]{height:32px;border:1px solid #8c8f94;border-radius:3px;padding:0 6px}
+.empty{padding:30px 18px;color:var(--mute);text-align:center}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr)}.acts{justify-content:flex-start}}
+</style>
+
+<style>
+.cgrid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}
+.clist{background:#fff;border:1px solid #c3c4c7;margin:0;padding:0;list-style:none}
+.clist li{border-top:1px solid #f0f0f1}
+.clist li:first-child{border-top:0}
+.clist button{width:100%;text-align:left;border:0;background:none;padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;color:var(--ink)}
+.clist button:hover{background:#f6f7f7}
+.clist button[aria-current=true]{background:#f0f6fc;box-shadow:inset 3px 0 0 var(--wp);font-weight:600}
+.clist .n{color:var(--mute);font-variant-numeric:tabular-nums}
+.clist .kind{display:block;font-size:11px;color:var(--mute);font-weight:400}
+.clabel{font-size:12px;color:var(--mute);padding:10px 12px 4px;background:#f6f7f7;font-weight:600}
+table.wp{width:100%;border-collapse:collapse;background:#fff}
+table.wp th,table.wp td{padding:8px 10px;text-align:left;border-top:1px solid #f0f0f1;vertical-align:middle}
+table.wp thead th{border-top:0;border-bottom:1px solid #c3c4c7;font-weight:400;color:var(--ink)}
+table.wp tbody tr:nth-child(odd){background:#f6f7f7}
+.addrow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.addrow .search{flex:1 1 300px}
+.filter{height:32px;border:1px solid #8c8f94;border-radius:3px;padding:0 8px}
+@media(max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+
+<style>
+.box{background:#fff;border:1px solid #c3c4c7;padding:14px 18px;margin-bottom:14px}
+.box h2{font-size:15px;margin:0 0 6px}
+.box p{margin:0;color:var(--mute)}
+.prof{max-width:640px}
+.prof h2{font-size:18px;font-weight:600;margin:20px 0 8px}
+.prof table{width:100%}
+.prof th{width:180px;text-align:left;vertical-align:top;padding:8px 10px 8px 0;font-weight:600}
+.prof td{padding:8px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.dlg{background:#fff;max-width:480px;width:100%;padding:20px 22px;border-radius:4px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.dlg h2{font-size:17px;margin:0 0 8px}
+.dlg p{margin:0 0 14px}
+.dlg .acts{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:#1d2327;color:#fff;padding:10px 16px;border-radius:4px;font-size:14px;transition:.25s;z-index:30;display:flex;gap:14px;align-items:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast button{background:none;border:0;color:#72aee6;text-decoration:underline;cursor:pointer;padding:0}
+</style>
+<div class="modal" id="modal" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt"></h2><p id="mb"></p><div class="acts"><button class="btn" id="mno">Cancel</button><button class="btn pri" id="myes">Remove access</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const TODAY=new Date(2026,11,4);
+const C=[
+ {k:'platform',n:'Platform pass',g:'pass',d:'Notes + Teacher Tools for teachers'},
+ {k:'library',n:'Cała biblioteka',g:'library',d:'Learning English, General Interest, Personal Development'},
+ {k:'course-better-conversations-at-work',n:'Better Conversations at Work',g:'sale',d:'On sale · 49 zł'},
+ {k:'course-everyday-psychology',n:'Everyday Psychology',g:'sale',d:'On sale · 49 zł'},
+ {k:'course-new-year-new-habits',n:'New Year, New Habits',g:'sale',d:'On sale · 49 zł'},
+ {k:'course-persuasive-presentations',n:'Persuasive Presentations',g:'hand',d:'Exclusive · given by hand'},
+ {k:'course-graphic-designers',n:'English for Graphic Designers',g:'hand',d:'Exclusive · given by hand'},
+ {k:'course-lessons-with-lucy',n:'Lessons with Lucy',g:'hand',d:'Exclusive · given by hand'},
+ {k:'course-private-eyes-only',n:'Private Eyes Only',g:'hand',d:'Exclusive · given by hand'},
+ {k:'course-personal-productivity',n:'Personal Productivity',g:'old',d:'Not on sale'},
+ {k:'course-man-and-society',n:'Man and Society',g:'old',d:'Not on sale'}
+];
+const GROUPS={pass:'Platform',library:'Library',sale:'Courses on sale',hand:'Courses given by hand',old:'Older courses (not on sale)'};
+const CN=Object.fromEntries(C.map(c=>[c.k,c.n]));
+// until: null = lifetime, 'YYYY-MM-DD' = end date. src: {order,date,amt} or {by,date}
+const U=[
+ {id:3024,n:'Test Account',e:'hi@thebluetree.pl',l:'hi',reg:'2026-11-18',g:{platform:{u:'2026-11-27',src:{order:371156,date:'2026-11-26',amt:'1,00 zł',refunded:1}},library:{u:null,src:{by:'Mariusz',date:'2026-11-29'}},'course-better-conversations-at-work':{u:null,src:{order:372038,date:'2026-12-04',amt:'1,00 zł'}}}},
+ {id:3101,n:'Katarzyna Nowak',e:'k.nowak@pwc-example.pl',l:'knowak',reg:'2025-03-02',g:{'course-persuasive-presentations':{u:'2027-03-04',src:{by:'Mariusz',date:'2026-11-27',note:'imported from Memberships'}}}},
+ {id:3102,n:'Kamila Wróbel',e:'kamila.wrobel@example.com',l:'kamilaw',reg:'2024-09-12',g:{library:{u:null,src:{by:'Mariusz',date:'2026-11-27',note:'imported from Memberships'}},'course-lessons-with-lucy':{u:null,src:{by:'Mariusz',date:'2026-11-28'}}}},
+ {id:3103,n:'Piotr Zieliński',e:'piotr.z@example.com',l:'pziel',reg:'2026-12-02',g:{'course-everyday-psychology':{u:null,src:{order:372101,date:'2026-12-02',amt:'49,00 zł'}}}},
+ {id:3104,n:'Magdalena Kowalczyk',e:'madzia.k@example.com',l:'madzia',reg:'2023-05-20',g:{platform:{u:null,src:{by:'Mariusz',date:'2026-11-26'}},library:{u:null,src:{by:'Mariusz',date:'2026-11-27',note:'imported from Memberships'}}}},
+ {id:3105,n:'Tomasz Lewandowski',e:'tomek.lew@example.com',l:'tlew',reg:'2026-11-30',g:{platform:{u:'2027-01-03',src:{order:371990,date:'2026-12-03',amt:'39,00 zł'}}}},
+ {id:3106,n:'Anna Wiśniewska',e:'anna.w@pwc-example.pl',l:'awisn',reg:'2025-03-02',g:{'course-persuasive-presentations':{u:'2027-03-04',src:{by:'Mariusz',date:'2026-11-27',note:'imported from Memberships'}}}},
+ {id:3107,n:'Ewa Kamińska',e:'ewa.kaminska@example.com',l:'ewak',reg:'2022-01-15',g:{library:{u:null,src:{by:'Mariusz',date:'2026-11-27',note:'imported from Memberships'}},'course-personal-productivity':{u:null,src:{order:226411,date:'2022-02-01',amt:'99,00 zł'}}}},
+ {id:3108,n:'Jan Mazur',e:'jan.mazur@example.com',l:'jmazur',reg:'2026-10-01',g:{}},
+ {id:3109,n:'Agnieszka Kamińska-Bąk',e:'aga.bak@example.com',l:'agab',reg:'2025-06-10',g:{'course-better-conversations-at-work':{u:null,src:{order:372044,date:'2026-12-04',amt:'49,00 zł'}},'course-new-year-new-habits':{u:null,src:{by:'Mariusz',date:'2026-12-04',note:'gift'}}}},
+ {id:3110,n:'Michał Kaczmarek',e:'m.kaczmarek@example.com',l:'mkacz',reg:'2024-02-22',g:{'course-graphic-designers':{u:null,src:{by:'Mariusz',date:'2026-11-27',note:'imported from Memberships'}}}}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l').replace(/Ł/g,'L').toLowerCase();
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const fd=s=>{const d=pd(s);return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const state=g=>!g?'off':g.u===null?'on':pd(g.u)>=TODAY?'until':'exp';
+const stTxt=g=>{const s=state(g);return s==='on'?'Lifetime':s==='until'?'Until '+fd(g.u):s==='exp'?'Expired '+fd(g.u):'No access'};
+const srcTxt=g=>{if(!g)return'';const s=g.src;if(s.order)return 'Order <a href="#">#'+s.order+'</a> · '+fd(s.date)+' · '+esc(s.amt)+(s.refunded?' · <b>refunded</b>':'');return 'Given by '+esc(s.by)+' · '+fd(s.date)+(s.note?' · '+esc(s.note):'')};
+let sel=null,curCourse='course-better-conversations-at-work',openPop=null,recent=[3024,3101,3103];
+let toastT;
+function toast(msg,undo){const t=$('#toast');t.innerHTML=esc(msg)+(undo?' <button id="undo">Undo</button>':'');t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),4500);if(undo)$('#undo').onclick=()=>{undo();t.classList.remove('show')}}
+function ask(title,body,yes){$('#mt').textContent=title;$('#mb').innerHTML=body;$('#modal').hidden=false;$('#myes').focus();$('#myes').onclick=()=>{$('#modal').hidden=true;yes()};$('#mno').onclick=()=>{$('#modal').hidden=true}}
+function setGrant(u,k,val,label){const prev=u.g[k]?JSON.parse(JSON.stringify(u.g[k])):undefined;if(val===undefined)delete u.g[k];else u.g[k]=val;if(!recent.includes(u.id))recent.unshift(u.id);recent=recent.slice(0,5);render();toast(u.n+' · '+CN[k]+': '+label,()=>{if(prev===undefined)delete u.g[k];else u.g[k]=prev;render()})}
+function remove(u,k){const g=u.g[k];const go=()=>setGrant(u,k,undefined,'access removed');
+ if(g&&g.src.order&&!g.src.refunded&&state(g)!=='exp'){ask('Remove a paid course?',esc(u.n)+' bought <b>'+esc(CN[k])+'</b> (order #'+g.src.order+', '+esc(g.src.amt)+'). Removing access does <b>not</b> refund the order. If the money should go back, refund the order in WooCommerce instead — access ends by itself.',go)}else go()}
+function give(u,k,until){setGrant(u,k,{u:until,src:{by:'Mariusz',date:iso(TODAY)}},until===null?'lifetime':'until '+fd(until))}
+function addMonths(base,m){const d=new Date(base);d.setMonth(d.getMonth()+m);return d}
+function passExtend(u,m){const g=u.g.platform;const from=g&&g.u&&pd(g.u)>=TODAY?pd(g.u):TODAY;const until=iso(addMonths(from,m));setGrant(u,'platform',{u:until,src:{by:'Mariusz',date:iso(TODAY)}},'until '+fd(until))}
+
+/* ---------- search (shared) ---------- */
+function searchBox(id,ph,onPick,exclude){return {html:'<div class="search"><input id="'+id+'" type="search" placeholder="'+esc(ph)+'" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="'+id+'-l"><ul class="sugg" id="'+id+'-l" role="listbox" hidden></ul></div>',bind(){const i=$('#'+id),l=$('#'+id+'-l');let hits=[],ix=0;
+ const hl=(t,q)=>{const f=fold(t),p=f.indexOf(q);return p<0?esc(t):esc(t.slice(0,p))+'<mark>'+esc(t.slice(p,p+q.length))+'</mark>'+esc(t.slice(p+q.length))};
+ const draw=()=>{const q=fold(i.value.trim());if(!q){l.hidden=true;i.setAttribute('aria-expanded','false');return}
+  hits=U.filter(u=>!(exclude&&exclude(u))&&[u.n,u.e,u.l].some(x=>fold(x).includes(q))).slice(0,8);ix=0;
+  l.innerHTML=hits.length?hits.map((u,j)=>'<li role="option" data-j="'+j+'" aria-selected="'+(j===ix)+'"><span>'+hl(u.n,q)+'</span><small>'+hl(u.e,q)+' · '+esc(u.l)+'</small></li>').join(''):'<li class="none">No user matches “'+esc(i.value)+'”</li>';
+  l.hidden=false;i.setAttribute('aria-expanded','true')};
+ const mark=()=>l.querySelectorAll('li[data-j]').forEach(li=>li.setAttribute('aria-selected',+li.dataset.j===ix));
+ i.addEventListener('input',draw);i.addEventListener('focus',draw);
+ i.addEventListener('keydown',e=>{if(l.hidden)return;if(e.key==='ArrowDown'){ix=Math.min(ix+1,hits.length-1);mark();e.preventDefault()}else if(e.key==='ArrowUp'){ix=Math.max(ix-1,0);mark();e.preventDefault()}else if(e.key==='Enter'&&hits[ix]){e.preventDefault();l.hidden=true;onPick(hits[ix])}else if(e.key==='Escape'){l.hidden=true}});
+ l.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-j]');if(li){e.preventDefault();l.hidden=true;onPick(hits[+li.dataset.j])}});
+ i.addEventListener('blur',()=>setTimeout(()=>{l.hidden=true},120))}}}
+
+/* ---------- view: by person ---------- */
+function rowHtml(u,c){const g=u.g[c.k],s=state(g),key=u.id+'|'+c.k,isPop=openPop===key;
+ let acts='';
+ if(c.k==='platform'){acts=(s==='on'?'':'<button class="btn" data-a="m1">+1 month</button><button class="btn" data-a="m12">+12 months</button>')+'<button class="btn" data-a="pop">Set…</button>'+(s!=='off'?'<button class="btn del" data-a="rm">Remove</button>':'')}
+ else if(s==='off'||s==='exp'){acts='<button class="btn pri" data-a="life">Give · lifetime</button><button class="btn" data-a="pop">Until a date…</button>'}
+ else acts='<button class="btn" data-a="pop">Change…</button><button class="btn del" data-a="rm">Remove</button>';
+ const def=g&&g.u?g.u:iso(addMonths(TODAY,12));
+ const dated=c.k==='platform'||!!(g&&g.u);
+ const pop=isPop?'<div class="pop"><label><input type="radio" name="p" value="life" '+(dated?'':'checked')+'> Lifetime</label><label><input type="radio" name="p" value="date" '+(dated?'checked':'')+'> Until (inclusive) <input type="date" value="'+def+'"></label><button class="btn pri" data-a="save">Save</button><button class="btn del" data-a="cancel" style="color:var(--mute)">Cancel</button></div>':'';
+ return '<div class="row" data-k="'+c.k+'"><div class="nm">'+esc(c.n)+'<small>'+esc(c.d)+'</small></div><div><span class="st '+s+'">'+stTxt(g)+'</span><span class="src">'+srcTxt(g)+'</span></div><div class="acts">'+acts+'</div>'+pop+'</div>'}
+function renderPeople(){const sb=searchBox('ps','Type a name, e-mail or username…',u=>{sel=u.id;openPop=null;render()});
+ const rec=recent.map(id=>U.find(u=>u.id===id)).filter(Boolean);
+ let h=sb.html+'<div class="recent">Recently changed: '+rec.map(u=>'<button class="chipb" data-u="'+u.id+'">'+esc(u.n)+'</button>').join('')+'</div>';
+ const u=U.find(x=>x.id===sel);
+ if(!u)h+='<div class="card"><div class="empty">Start typing a name above, or pick someone you changed recently.</div></div>';
+ else{const n=Object.keys(u.g).filter(k=>['on','until'].includes(state(u.g[k]))).length;
+  h+='<div class="card"><div class="ph"><h2>'+esc(u.n)+'</h2><span class="meta">'+esc(u.e)+' · '+esc(u.l)+' · registered '+fd(u.reg)+' · '+n+' active</span><a href="#" style="margin-left:auto">Edit user ↗</a><a href="#">Orders ↗</a></div>';
+  for(const gk of Object.keys(GROUPS)){const cs=C.filter(c=>c.g===gk);h+='<div class="grp"><h3>'+GROUPS[gk]+'</h3>'+cs.map(c=>rowHtml(u,c)).join('')+'</div>'}
+  h+='</div>'}
+ const v=$('#v-people');v.innerHTML=h;sb.bind();
+ v.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{sel=+b.dataset.u;openPop=null;render()});
+ if(u)v.querySelectorAll('.row').forEach(r=>{const k=r.dataset.k;r.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+  if(a==='m1')passExtend(u,1);else if(a==='m12')passExtend(u,12);else if(a==='life'){give(u,k,null)}else if(a==='rm')remove(u,k);
+  else if(a==='pop'){openPop=u.id+'|'+k;render()}else if(a==='cancel'){openPop=null;render()}
+  else if(a==='save'){const life=r.querySelector('input[value=life]').checked,dv=r.querySelector('input[type=date]').value;openPop=null;if(life)give(u,k,null);else if(dv)give(u,k,dv)}})})}
+
+/* ---------- view: by course ---------- */
+function renderCourse(){const c=C.find(x=>x.k===curCourse);
+ const holders=U.filter(u=>u.g[c.k]);const f=fold(($('#hf')||{}).value||'');
+ let list='';for(const gk of Object.keys(GROUPS)){list+='<li class="clabel">'+GROUPS[gk]+'</li>'+C.filter(x=>x.g===gk).map(x=>{const n=U.filter(u=>['on','until'].includes(state(u.g[x.k]))).length;return '<li><button data-c="'+x.k+'" aria-current="'+(x.k===curCourse)+'"><span>'+esc(x.n)+'</span><span class="n">'+n+'</span></button></li>'}).join('')}
+ const sb=searchBox('cs','Add a person: type a name or e-mail…',u=>{const life=$('#cl').value==='life';const dv=$('#cd').value;give(u,c.k,life?null:(dv||iso(addMonths(TODAY,12))))},u=>['on','until'].includes(state(u.g[c.k])));
+ const rows=holders.filter(u=>!f||fold(u.n+' '+u.e).includes(f)).sort((a,b)=>a.n.localeCompare(b.n,'pl')).map(u=>'<tr><td><a href="#" data-open="'+u.id+'">'+esc(u.n)+'</a></td><td>'+esc(u.e)+'</td><td><span class="st '+state(u.g[c.k])+'">'+stTxt(u.g[c.k])+'</span></td><td><span class="src" style="margin:0">'+srcTxt(u.g[c.k])+'</span></td><td><button class="btn del" data-rm="'+u.id+'">Remove</button></td></tr>').join('');
+ const h='<div class="cgrid"><ul class="clist" aria-label="Courses">'+list+'</ul><div class="card" style="margin-top:0"><div class="ph"><h2>'+esc(c.n)+'</h2><span class="meta">'+esc(c.d)+' · '+holders.length+' with a grant</span></div>'+
+  '<div class="addrow">'+sb.html+'<select class="filter" id="cl" aria-label="Access length"><option value="life">Lifetime</option><option value="date"'+(c.k==='platform'||c.g==='hand'?' selected':'')+'>Until…</option></select><input class="filter" type="date" id="cd" aria-label="Until" value="'+iso(addMonths(TODAY,12))+'"></div>'+
+  '<div class="addrow" style="border-bottom:0;padding-bottom:4px"><input class="filter" id="hf" type="search" placeholder="Filter this list" value="'+esc(($('#hf')||{}).value||'')+'" style="flex:0 1 240px"></div>'+
+  (holders.length?'<table class="wp stack"><thead><tr><th>Name</th><th>E-mail</th><th>Access</th><th>From</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="empty">Nobody matches the filter.</td></tr>')+'</tbody></table>':'<div class="empty">Nobody has this yet. Add someone with the search above.</div>')+'</div></div>';
+ const v=$('#v-course');const had=document.activeElement&&document.activeElement.id==='hf';v.innerHTML=h;sb.bind();
+ v.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{curCourse=b.dataset.c;$('#hf')&&($('#hf').value='');render()});
+ v.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>remove(U.find(u=>u.id===+b.dataset.rm),c.k));
+ v.querySelectorAll('[data-open]').forEach(a=>a.onclick=e=>{e.preventDefault();sel=+a.dataset.open;show('people')});
+ const hf=$('#hf');hf.oninput=()=>{renderCourse();const n=$('#hf');n.focus();n.setSelectionRange(n.value.length,n.value.length)};if(had){hf.focus()}}
+
+/* ---------- other tabs ---------- */
+function renderSetup(){$('#v-setup').innerHTML=['Courses: name, key, categories / collections, extra items, exclusive, product, holders — the current “TBT Access courses” table and form, unchanged.','Enforcement: on/off switch, unchanged.','Access check: user + URL → can or can’t open, and why. Unchanged.','Import from WooCommerce Memberships: kept for now, unchanged.'].map(t=>{const[a,b]=t.split(': ');return '<div class="box"><h2>'+esc(a)+'</h2><p>'+esc(b)+'</p></div>'}).join('')+'<p class="note">These boxes move here from Users → TBT Access courses as they are. Only the menu place changes.</p>'}
+function renderProfile(){const u=U.find(x=>x.id===(sel||3024));const act=C.filter(c=>['on','until'].includes(state(u.g[c.k])));
+ $('#v-profile').innerHTML='<div class="prof"><p class="note">What Users → Edit user shows for '+esc(u.n)+' (read-only). Pick someone in “By person” to change it.</p><h2>TBT Access</h2><table><tr><th>Access</th><td>'+(act.length?act.map(c=>esc(c.n)+' — '+stTxt(u.g[c.k]).toLowerCase()).join('<br>'):'None')+'</td></tr><tr><th></th><td><a href="#" id="toPeople" style="color:var(--wp)">Manage in TBT Access →</a></td></tr></table></div>';
+ $('#toPeople').onclick=e=>{e.preventDefault();sel=u.id;show('people')}}
+
+const TABS=[['people','By person'],['course','By course'],['setup','Courses & settings'],['profile','User profile (preview)']];
+let cur='people';
+function show(t){cur=t;openPop=null;render()}
+function render(){
+ $('#tabs').innerHTML=TABS.map(([k,n])=>'<button role="tab" aria-selected="'+(k===cur)+'" data-t="'+k+'">'+n+'</button>').join('');
+ $('#subnav').innerHTML=TABS.slice(0,3).map(([k,n])=>'<a href="#" data-t="'+k+'" class="'+(k===cur?'cur':'')+'">'+n+'</a>').join('');
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=e=>{e.preventDefault();show(b.dataset.t)});
+ for(const[k]of TABS)$('#v-'+k).hidden=k!==cur;
+ ({people:renderPeople,course:renderCourse,setup:renderSetup,profile:renderProfile})[cur]()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').hidden=true});
+render();
+}
+</script>
+</body>
+</html>

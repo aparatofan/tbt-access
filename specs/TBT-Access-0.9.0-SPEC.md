@@ -131,3 +131,14 @@ Stop and report. **Hard stop** if 0.1 shows Register's search can't be reused fo
 10. **By course → Persuasive Presentations**: the PwC people, with *Until 4 Mar 2027*; filter the list by a surname. Add `hi@` with *Until…* → appears in the table, count on the left +1; Remove → gone.
 11. **Users → Edit user** for `hi@`: the TBT Access section is read-only with the list and **Manage in TBT Access →**, which opens the card. Saving the profile (Update user) changes no access.
 12. Users list: the TBT Access columns and bulk actions still work.
+
+---
+
+## Decisions after Phase 0 (Mariusz, 4 Dec 2026)
+
+1. Build the server search over all WordPress users with Register's matching rules (every word must match name / e-mail / login / first / last name; "lukasz" finds "Łukasz" via folding in the query; prefix matches first; ↑ ↓ Enter Esc; name + grey e-mail), plus 2-character minimum, 200 ms debounce, max 8 results, highlighted match. Never load all users into the page.
+2. Prototype: `specs/TBT-Access-0.9.0-PROTOTYPE.html`.
+3. Exclusive + on sale → "Courses given by hand".
+4. Menu position 3.2.
+5. SQL blocks of Phase 0 skipped.
+6. Also OK: the test reminder returns to the person card with its message; the save endpoint re-reads the grant to confirm the write; new helper `tbt_access_key_grants( $key )`.

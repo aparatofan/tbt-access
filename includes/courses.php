@@ -3,7 +3,7 @@
  * Courses, the library and who can open what (0.4.0).
  *
  *   T1  Course registry (option tbt_access_courses), seed, grant keys,
- *       admin screen Users → TBT Access courses.
+ *       admin screen TBT Access → Courses & settings (0.9.0).
  *   T2  Resolver: which courses a post belongs to, whether a user can open
  *       it, what the buy page offers, which product sells a course.
  *   T8  Access check tool (on the courses screen).
@@ -1162,26 +1162,59 @@ function tbt_access_grant_holders() {
 	return $holders;
 }
 
-/* -------------------------------------------------------------------------
- * T1 / T8 / T9 — Admin screen: Users → TBT Access courses
- * ---------------------------------------------------------------------- */
-
-add_action( 'admin_menu', 'tbt_access_courses_menu' );
-
 /**
- * Register the screen.
+ * Everyone with a grant for one key, expired grants included (0.9.0, "By
+ * course"). The same single usermeta query as tbt_access_grant_holders(),
+ * narrowed with LIKE on the serialised array key; the PHP check after
+ * unserialising decides.
  *
- * @return void
+ * @param string $key Grant key.
+ * @return array<int,array> user_id => normalised grant (until, orders, updated, source?)
  */
-function tbt_access_courses_menu() {
-	add_users_page(
-		__( 'TBT Access courses', 'tbt-access' ),
-		__( 'TBT Access courses', 'tbt-access' ),
-		'manage_options',
-		'tbt-access-courses',
-		'tbt_access_courses_screen'
-	);
+function tbt_access_key_grants( string $key ): array {
+	global $wpdb;
+
+	$out = array();
+
+	if ( '' === $key ) {
+		return $out;
+	}
+
+	try {
+		$needle = sprintf( 's:%d:"%s";', strlen( $key ), $key );
+		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT user_id, meta_value FROM {$wpdb->usermeta} WHERE meta_key = %s AND meta_value LIKE %s", 'tbt_access_grants', '%' . $wpdb->esc_like( $needle ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		foreach ( (array) $rows as $row ) {
+			$grants = maybe_unserialize( $row->meta_value );
+
+			if ( ! is_array( $grants ) || ! isset( $grants[ $key ] ) || ! is_array( $grants[ $key ] ) || ! array_key_exists( 'until', $grants[ $key ] ) ) {
+				continue;
+			}
+
+			$grant = $grants[ $key ];
+			$norm  = array(
+				'until'   => null === $grant['until'] ? null : (int) $grant['until'],
+				'orders'  => array_values( array_filter( array_map( 'intval', (array) ( $grant['orders'] ?? array() ) ) ) ),
+				'updated' => (int) ( $grant['updated'] ?? 0 ),
+			);
+
+			if ( isset( $grant['source'] ) && is_array( $grant['source'] ) ) {
+				$norm['source'] = $grant['source'];
+			}
+
+			$out[ (int) $row->user_id ] = $norm;
+		}
+	} catch ( \Throwable $e ) {
+		tbt_access_log( 'reading key grants failed: ' . $e->getMessage() );
+	}
+
+	return $out;
 }
+
+/* -------------------------------------------------------------------------
+ * T1 / T8 / T9 — Admin screen: TBT Access → Courses & settings (0.9.0; the
+ * menu itself is registered in includes/admin-screens.php)
+ * ---------------------------------------------------------------------- */
 
 /**
  * URL of the courses screen.
@@ -1190,7 +1223,7 @@ function tbt_access_courses_menu() {
  * @return string
  */
 function tbt_access_courses_screen_url( array $args = array() ) {
-	return add_query_arg( array_merge( array( 'page' => 'tbt-access-courses' ), $args ), admin_url( 'users.php' ) );
+	return add_query_arg( array_merge( array( 'page' => 'tbt-access-courses' ), $args ), admin_url( 'admin.php' ) );
 }
 
 /**
@@ -1253,11 +1286,12 @@ function tbt_access_courses_screen() {
 	// phpcs:enable
 
 	echo '<div class="wrap tbt-access-admin">';
+	tbt_access_admin_header( 'courses' );
 
 	if ( 'edit' === $view || 'add' === $view ) {
 		tbt_access_courses_edit_view( 'add' === $view );
 	} elseif ( 'import' === $view ) {
-		echo '<h1>' . esc_html__( 'Import from WooCommerce Memberships', 'tbt-access' ) . '</h1>';
+		echo '<h2>' . esc_html__( 'Import from WooCommerce Memberships', 'tbt-access' ) . '</h2>';
 		printf( '<p><a href="%s">&larr; %s</a></p>', esc_url( tbt_access_courses_screen_url() ), esc_html__( 'Back to courses', 'tbt-access' ) );
 		tbt_access_migration_preview();
 	} else {
@@ -1321,9 +1355,8 @@ function tbt_access_courses_list_view() {
 	$courses = tbt_access_courses();
 	$holders = tbt_access_grant_holders();
 	?>
-	<h1 class="wp-heading-inline"><?php esc_html_e( 'TBT Access courses', 'tbt-access' ); ?></h1>
+	<h2 class="wp-heading-inline"><?php esc_html_e( 'Courses', 'tbt-access' ); ?></h2>
 	<a href="<?php echo esc_url( tbt_access_courses_screen_url( array( 'view' => 'add' ) ) ); ?>" class="page-title-action"><?php esc_html_e( 'Add course', 'tbt-access' ); ?></a>
-	<hr class="wp-header-end">
 	<?php tbt_access_courses_notice(); ?>
 
 	<p><?php esc_html_e( 'A course is a definition: categories (with all their subcategories, now and later), collections, extra pages and posts. A lesson in an exclusive course opens only with that course\'s grant. Any other lesson opens with a grant for any course it belongs to. Free lessons and editors always open.', 'tbt-access' ); ?></p>
@@ -1448,7 +1481,7 @@ function tbt_access_courses_edit_view( $is_new ) {
 	$course = $is_new ? null : tbt_access_course( $key );
 
 	if ( ! $is_new && ! $course ) {
-		echo '<h1>' . esc_html__( 'TBT Access courses', 'tbt-access' ) . '</h1>';
+		echo '<h2>' . esc_html__( 'Courses', 'tbt-access' ) . '</h2>';
 		echo '<div class="notice notice-error"><p>' . esc_html__( 'That course does not exist.', 'tbt-access' ) . '</p></div>';
 		return;
 	}
@@ -1476,7 +1509,7 @@ function tbt_access_courses_edit_view( $is_new ) {
 
 	require_once ABSPATH . 'wp-admin/includes/template.php';
 	?>
-	<h1><?php echo $is_new ? esc_html__( 'Add course', 'tbt-access' ) : esc_html( sprintf( /* translators: %s: course name. */ __( 'Edit course: %s', 'tbt-access' ), $course['name'] ) ); ?></h1>
+	<h2><?php echo $is_new ? esc_html__( 'Add course', 'tbt-access' ) : esc_html( sprintf( /* translators: %s: course name. */ __( 'Edit course: %s', 'tbt-access' ), $course['name'] ) ); ?></h2>
 	<p><a href="<?php echo esc_url( tbt_access_courses_screen_url() ); ?>">&larr; <?php esc_html_e( 'Back to courses', 'tbt-access' ); ?></a></p>
 	<?php tbt_access_courses_notice(); ?>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -1953,7 +1986,7 @@ function tbt_access_access_check_box() {
 	<div class="tbt-access-box" id="tbt-access-check">
 		<h2><?php esc_html_e( 'Access check', 'tbt-access' ); ?></h2>
 		<p><?php esc_html_e( '"Why can\'t my student see this?" Pick a user (or signed out) and a URL or post ID. Uses the same rules as the site; works with enforcement off too.', 'tbt-access' ); ?></p>
-		<form method="get" action="<?php echo esc_url( admin_url( 'users.php' ) ); ?>#tbt-access-check">
+		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>#tbt-access-check">
 			<input type="hidden" name="page" value="tbt-access-courses">
 			<input type="hidden" name="tbt_check" value="1">
 			<p>

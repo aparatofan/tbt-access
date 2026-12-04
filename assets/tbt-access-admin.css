@@ -1,0 +1,166 @@
+/* TBT Access admin screens (0.9.0): By person, By course, Courses & settings.
+   Plain wp-admin look; every class is prefixed tbt-access-adm-. */
+
+.tbt-access-adm-lead { color: #646970; margin: 0 0 8px; }
+.tbt-access-adm-tabs { margin-bottom: 18px; }
+.wrap .tbt-access-adm-tabs + h2 { margin-top: 0; }
+
+/* Search + suggestions */
+.tbt-access-adm-search { position: relative; max-width: 560px; }
+.tbt-access-adm-search input[type="search"] {
+	width: 100%;
+	height: 40px;
+	padding: 0 12px 0 36px;
+	border: 1px solid #8c8f94;
+	border-radius: 4px;
+	font-size: 16px;
+	background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23646970' stroke-width='2.4'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px 12px;
+}
+.tbt-access-adm-search input[type="search"]:focus { outline: 2px solid #2271b1; outline-offset: -1px; border-color: #2271b1; box-shadow: none; }
+.tbt-access-adm-sugg {
+	position: absolute;
+	z-index: 50;
+	left: 0;
+	right: 0;
+	top: 42px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, .12);
+	margin: 0;
+	padding: 4px 0;
+	list-style: none;
+	max-height: 360px;
+	overflow-y: auto;
+}
+.tbt-access-adm-sugg li { margin: 0; padding: 8px 12px; cursor: pointer; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.tbt-access-adm-sugg li[aria-selected="true"], .tbt-access-adm-sugg li:hover { background: #f0f6fc; }
+.tbt-access-adm-sugg small { color: #646970; font-size: 12px; }
+.tbt-access-adm-sugg mark { background: #fff2a8; color: inherit; padding: 0; }
+.tbt-access-adm-sugg .tbt-access-adm-none, .tbt-access-adm-sugg .tbt-access-adm-none:hover { color: #646970; cursor: default; background: none; }
+
+/* Recently changed */
+.tbt-access-adm-recent { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: #646970; }
+.tbt-access-adm-recent[hidden] { display: none; }
+.tbt-access-adm-chipb { border: 1px solid #c3c4c7; background: #fff; border-radius: 999px; padding: 3px 10px; color: #1d2327; font-size: 13px; text-decoration: none; }
+.tbt-access-adm-chipb:hover, .tbt-access-adm-chipb:focus { border-color: #2271b1; color: #2271b1; }
+
+/* Card */
+.tbt-access-adm-card { background: #fff; border: 1px solid #c3c4c7; box-shadow: 0 1px 1px rgba(0, 0, 0, .04); margin-top: 18px; }
+.tbt-access-adm-card.is-loading { opacity: .55; }
+.tbt-access-adm-ph { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 14px 18px; border-bottom: 1px solid #dcdcde; }
+.tbt-access-adm-ph h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.tbt-access-adm-meta { color: #646970; font-size: 13px; }
+.tbt-access-adm-links { margin-left: auto; display: flex; gap: 16px; font-size: 13px; }
+.tbt-access-adm-empty { padding: 30px 18px; color: #646970; text-align: center; }
+.tbt-access-adm-empty[hidden] { display: none; }
+
+/* Groups and rows */
+.tbt-access-adm-grp { padding: 4px 18px 10px; }
+.tbt-access-adm-grp h3 { font-size: 12px; font-weight: 600; color: #646970; margin: 14px 0 4px; }
+.tbt-access-adm-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+	gap: 6px 16px;
+	align-items: center;
+	padding: 10px 0;
+	border-top: 1px solid #f0f0f1;
+}
+.tbt-access-adm-grp h3 + .tbt-access-adm-row { border-top: 0; }
+.tbt-access-adm-row.is-busy { opacity: .55; pointer-events: none; }
+.tbt-access-adm-nm { font-weight: 600; }
+.tbt-access-adm-nm small { display: block; font-weight: 400; color: #646970; font-size: 12px; }
+.tbt-access-adm-src { display: block; font-size: 12px; color: #646970; margin-top: 3px; }
+.tbt-access-adm-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
+.tbt-access-adm-acts .button-link { padding: 0 6px; }
+.tbt-access-adm-extra { grid-column: 1 / -1; }
+.tbt-access-adm-extra p { margin: 4px 0; }
+
+/* Status chips */
+.tbt-access-adm-st { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 3px; padding: 2px 8px; white-space: nowrap; }
+.tbt-access-adm-st.is-on { background: #edfaef; color: #00701a; }
+.tbt-access-adm-st.is-until { background: #f0f6fc; color: #135e96; }
+.tbt-access-adm-st.is-exp { background: #fcf9e8; color: #996800; }
+.tbt-access-adm-st.is-off { background: #f6f7f7; color: #646970; font-weight: 400; }
+
+/* Inline panel (Until a date… / Change… / Set…) */
+.tbt-access-adm-pop {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+	align-items: center;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	padding: 10px 12px;
+	border-radius: 3px;
+}
+.tbt-access-adm-pop label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.tbt-access-adm-pop .tbt-access-adm-err { color: #d63638; flex-basis: 100%; margin: 0; }
+.tbt-access-adm-pop .tbt-access-adm-err:empty { display: none; }
+
+/* By course */
+.tbt-access-adm-cgrid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
+.tbt-access-adm-cgrid > .tbt-access-adm-card { margin-top: 0; }
+.tbt-access-adm-clist { background: #fff; border: 1px solid #c3c4c7; margin: 0; padding: 0; list-style: none; }
+.tbt-access-adm-clist li { margin: 0; border-top: 1px solid #f0f0f1; }
+.tbt-access-adm-clist li:first-child { border-top: 0; }
+.tbt-access-adm-clist a { display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; color: #1d2327; text-decoration: none; }
+.tbt-access-adm-clist a:hover { background: #f6f7f7; }
+.tbt-access-adm-clist a[aria-current="page"] { background: #f0f6fc; box-shadow: inset 3px 0 0 #2271b1; font-weight: 600; }
+.tbt-access-adm-n { color: #646970; font-variant-numeric: tabular-nums; }
+.tbt-access-adm-clabel { font-size: 12px; color: #646970; padding: 10px 12px 4px; background: #f6f7f7; font-weight: 600; }
+.tbt-access-adm-addrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #dcdcde; }
+.tbt-access-adm-addrow .tbt-access-adm-search { flex: 1 1 300px; }
+.tbt-access-adm-addrow select, .tbt-access-adm-addrow input[type="date"] { height: 32px; }
+.tbt-access-adm-filterrow { border-bottom: 0; padding-bottom: 4px; }
+#tbt-access-adm-filter { flex: 0 1 240px; height: 32px; }
+.tbt-access-adm-table { border-left: 0; border-right: 0; border-bottom: 0; }
+.tbt-access-adm-table[hidden] { display: none; }
+.tbt-access-adm-table td { vertical-align: middle; }
+.tbt-access-adm-table .tbt-access-adm-src { margin: 0; }
+.tbt-access-adm-table tr.is-busy { opacity: .55; }
+
+/* Dialog */
+.tbt-access-adm-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: grid; place-items: center; padding: 16px; z-index: 100000; }
+.tbt-access-adm-modal[hidden] { display: none; }
+.tbt-access-adm-dlg { background: #fff; max-width: 480px; width: 100%; padding: 20px 22px; border-radius: 4px; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); }
+.tbt-access-adm-dlg h2 { font-size: 17px; margin: 0 0 8px; }
+.tbt-access-adm-dlg p { margin: 0 0 14px; }
+.tbt-access-adm-dlg .tbt-access-adm-acts { justify-content: flex-end; }
+
+/* Toast */
+.tbt-access-adm-toast {
+	position: fixed;
+	left: 50%;
+	bottom: 22px;
+	transform: translateX(-50%) translateY(20px);
+	opacity: 0;
+	visibility: hidden;
+	background: #1d2327;
+	color: #fff;
+	padding: 10px 16px;
+	border-radius: 4px;
+	font-size: 14px;
+	transition: opacity .25s, transform .25s, visibility .25s;
+	z-index: 100001;
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	max-width: calc(100% - 40px);
+}
+.tbt-access-adm-toast.is-shown { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+.tbt-access-adm-toast.is-error { background: #8a2424; }
+.tbt-access-adm-toast button { background: none; border: 0; color: #72aee6; text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
+
+@media (max-width: 1100px) {
+	.tbt-access-adm-cgrid { grid-template-columns: 220px minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+	.tbt-access-adm-cgrid { grid-template-columns: minmax(0, 1fr); }
+	.tbt-access-adm-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+	.tbt-access-adm-acts { grid-column: 1 / -1; justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.tbt-access-adm-toast { transition: none; }
+}
