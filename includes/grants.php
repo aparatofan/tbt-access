@@ -1423,8 +1423,9 @@ function tbt_access_grant_source_html( array $grant ) {
 }
 
 /**
- * "TBT Access" section on the user profile (administrators only): one row per
- * grant key (platform, library, every course).
+ * "TBT Access" section on the user profile (administrators only), read-only
+ * since 0.9.0: the active grants and a link to the person's card in TBT
+ * Access → By person, where access is changed. The profile saves no grants.
  *
  * @param WP_User $user User being edited.
  * @return void
@@ -1434,163 +1435,44 @@ function tbt_access_profile_section( $user ) {
 		return;
 	}
 
-	$user_id  = (int) $user->ID;
-	$grants   = tbt_access_get_grants( $user_id );
-	$platform = tbt_access_grant_until( $user_id, 'platform' );
+	$user_id = (int) $user->ID;
+	$lines   = array();
 
-	$test_url = wp_nonce_url(
-		add_query_arg(
-			array(
-				'action'  => 'tbt_access_test_reminder',
-				'user_id' => $user_id,
-			),
-			admin_url( 'admin-post.php' )
-		),
-		'tbt_access_test_reminder_' . $user_id
-	);
-	?>
-	<h2 id="tbt-access"><?php esc_html_e( 'TBT Access', 'tbt-access' ); ?></h2>
-	<?php wp_nonce_field( 'tbt_access_profile_' . $user_id, 'tbt_access_profile_nonce' ); ?>
-	<table class="form-table tbt-access-grants" role="presentation">
-		<?php foreach ( tbt_access_profile_keys( $user_id ) as $key => $label ) : ?>
-			<?php
-			$until    = tbt_access_grant_until( $user_id, $key );
-			$lifetime = null === $until;
-			$date     = is_int( $until ) ? tbt_access_iso_date( $until ) : '';
-			$field    = 'tbt_access[' . $key . ']';
-			$id       = 'tbt_access_' . preg_replace( '/[^a-z0-9_]/', '_', $key );
-			$source   = isset( $grants[ $key ] ) ? tbt_access_grant_source_html( $grants[ $key ] ) : '';
-			?>
-			<tr>
-				<th scope="row"><?php echo esc_html( $label ); ?><br><code style="font-weight:400"><?php echo esc_html( $key ); ?></code></th>
-				<td>
-					<input type="hidden" name="<?php echo esc_attr( $field ); ?>[was]" value="<?php echo esc_attr( $date ); ?>">
-					<p><strong><?php echo esc_html( tbt_access_status_text( $until ) ); ?></strong></p>
-					<p>
-						<label for="<?php echo esc_attr( $id ); ?>_until"><?php esc_html_e( 'Access until (inclusive)', 'tbt-access' ); ?></label>
-						<input type="date" id="<?php echo esc_attr( $id ); ?>_until" name="<?php echo esc_attr( $field ); ?>[until]" value="<?php echo esc_attr( $date ); ?>" <?php disabled( $lifetime ); ?>>
-						<label style="margin-left:12px"><input type="checkbox" class="tbt-access-lifetime" data-date="<?php echo esc_attr( $id ); ?>_until" name="<?php echo esc_attr( $field ); ?>[lifetime]" value="1" <?php checked( $lifetime ); ?>> <?php esc_html_e( 'Lifetime', 'tbt-access' ); ?></label>
-						<?php if ( false !== $until ) : ?>
-							<label style="margin-left:12px"><input type="checkbox" name="<?php echo esc_attr( $field ); ?>[remove]" value="1"> <?php esc_html_e( 'Remove', 'tbt-access' ); ?></label>
-						<?php endif; ?>
-					</p>
-					<?php if ( $lifetime ) : ?>
-						<p class="description"><?php esc_html_e( 'Untick Lifetime and leave the date empty to remove access.', 'tbt-access' ); ?></p>
-					<?php endif; ?>
-					<?php if ( '' !== $source ) : ?>
-						<p class="description"><?php echo wp_kses_post( $source ); ?></p>
-					<?php endif; ?>
-					<?php if ( 'platform' === $key ) : ?>
-						<p class="description"><?php esc_html_e( 'Only adds capabilities. Roles and capabilities set by hand are never taken away. To shorten or end access, pick an earlier date (yesterday ends it now) or tick Remove.', 'tbt-access' ); ?></p>
-						<p>
-							<?php if ( is_int( $platform ) ) : ?>
-								<a class="button" href="<?php echo esc_url( $test_url ); ?>"><?php esc_html_e( 'Send reminder now (test)', 'tbt-access' ); ?></a>
-							<?php else : ?>
-								<button type="button" class="button" disabled><?php esc_html_e( 'Send reminder now (test)', 'tbt-access' ); ?></button>
-							<?php endif; ?>
-						</p>
-						<p class="description"><?php esc_html_e( 'Sends the "7 days before" email to this user now. It is not recorded, so the scheduled reminder still goes out.', 'tbt-access' ); ?></p>
-					<?php endif; ?>
-				</td>
-			</tr>
-		<?php endforeach; ?>
-	</table>
-	<script>
-	( function () {
-		document.querySelectorAll( '.tbt-access-grants .tbt-access-lifetime' ).forEach( function ( box ) {
-			var date = document.getElementById( box.getAttribute( 'data-date' ) );
-			if ( ! date ) { return; }
-			box.addEventListener( 'change', function () { date.disabled = box.checked; } );
-		} );
-	} )();
-	</script>
-	<?php
-}
-
-add_action( 'personal_options_update', 'tbt_access_profile_save' );
-add_action( 'edit_user_profile_update', 'tbt_access_profile_save' );
-
-/**
- * Save the profile rows through tbt_access_set().
- *
- * Per key: Remove wins over Lifetime, Lifetime wins over the date. An
- * unchanged date keeps the exact stored time; a new date means "through the
- * end of that day". A lifetime grant with Lifetime unticked and no date is
- * removed, like Remove (0.6.0). Every change records "set by {admin} on
- * {date}".
- *
- * @param int $user_id User being saved.
- * @return void
- */
-function tbt_access_profile_save( $user_id ) {
 	try {
-		$user_id = (int) $user_id;
+		$grants = tbt_access_get_grants( $user_id );
 
-		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_user', $user_id ) ) {
-			return;
-		}
-
-		$nonce = isset( $_POST['tbt_access_profile_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['tbt_access_profile_nonce'] ) ) : '';
-
-		if ( ! wp_verify_nonce( $nonce, 'tbt_access_profile_' . $user_id ) ) {
-			return;
-		}
-
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each field is sanitised below.
-		$rows   = isset( $_POST['tbt_access'] ) && is_array( $_POST['tbt_access'] ) ? wp_unslash( $_POST['tbt_access'] ) : array();
-		$known  = tbt_access_profile_keys( $user_id );
-		$source = array(
-			'type' => 'admin',
-			'by'   => get_current_user_id(),
-		);
-
-		foreach ( $rows as $key => $row ) {
-			$key = (string) $key;
-
-			if ( ! isset( $known[ $key ] ) || ! is_array( $row ) ) {
+		foreach ( array_keys( tbt_access_profile_keys( $user_id ) ) as $key ) {
+			if ( ! isset( $grants[ $key ] ) ) {
 				continue;
 			}
 
-			$current = tbt_access_grant_until( $user_id, $key );
+			$label = tbt_access_admin_key_info( (string) $key )['name'];
+			$until = $grants[ $key ]['until'];
 
-			if ( ! empty( $row['remove'] ) ) {
-				if ( false !== $current ) {
-					tbt_access_set( $user_id, $key, false );
-				}
-				continue;
-			}
-
-			if ( ! empty( $row['lifetime'] ) ) {
-				if ( null !== $current ) {
-					tbt_access_set( $user_id, $key, null, $source );
-				}
-				continue;
-			}
-
-			$date = sanitize_text_field( (string) ( $row['until'] ?? '' ) );
-			$was  = sanitize_text_field( (string) ( $row['was'] ?? '' ) );
-
-			if ( '' === $date ) {
-				// 0.6.0: Lifetime unticked with no date = remove (same as Remove).
-				if ( null === $current ) {
-					tbt_access_set( $user_id, $key, false );
-				}
-				continue;
-			}
-
-			if ( $date === $was && is_int( $current ) ) {
-				continue; // Nothing new.
-			}
-
-			$until = tbt_access_end_of_day( $date );
-
-			if ( false !== $until ) {
-				tbt_access_set( $user_id, $key, $until, $source );
+			if ( null === $until ) {
+				/* translators: %s: course or pass name. */
+				$lines[] = sprintf( __( '%s — lifetime', 'tbt-access' ), $label );
+			} elseif ( $until > time() ) {
+				/* translators: 1: course or pass name, 2: date. */
+				$lines[] = sprintf( __( '%1$s — until %2$s', 'tbt-access' ), $label, tbt_access_admin_date( $until ) );
 			}
 		}
 	} catch ( \Throwable $e ) {
-		tbt_access_log( 'saving the profile section failed: ' . $e->getMessage() );
+		tbt_access_log( 'profile section failed: ' . $e->getMessage() );
 	}
+	?>
+	<h2 id="tbt-access"><?php esc_html_e( 'TBT Access', 'tbt-access' ); ?></h2>
+	<table class="form-table" role="presentation">
+		<tr>
+			<th scope="row"><?php esc_html_e( 'Access', 'tbt-access' ); ?></th>
+			<td><?php echo $lines ? implode( '<br>', array_map( 'esc_html', $lines ) ) : esc_html__( 'None', 'tbt-access' ); ?></td>
+		</tr>
+		<tr>
+			<th scope="row"></th>
+			<td><a href="<?php echo esc_url( tbt_access_person_url( $user_id ) ); ?>"><?php esc_html_e( 'Manage in TBT Access →', 'tbt-access' ); ?></a></td>
+		</tr>
+	</table>
+	<?php
 }
 
 add_action( 'admin_post_tbt_access_test_reminder', 'tbt_access_test_reminder' );
@@ -1617,27 +1499,29 @@ function tbt_access_test_reminder() {
 		tbt_access_log( 'test reminder failed: ' . $e->getMessage() );
 	}
 
-	$back = get_edit_user_link( $user_id );
-	$back = $back ? $back : admin_url( 'users.php' );
-
-	wp_safe_redirect( add_query_arg( 'tbt_access_test', $sent ? 'sent' : 'failed', $back ) );
+	// 0.9.0: back to the person's card in TBT Access → By person.
+	wp_safe_redirect( add_query_arg( 'tbt_access_test', $sent ? 'sent' : 'failed', tbt_access_person_url( $user_id ) ) );
 	exit;
 }
 
 add_action( 'admin_notices', 'tbt_access_test_reminder_notice' );
 
 /**
- * Result of the test reminder, on the profile screen.
+ * Result of the test reminder, on the person's card (TBT Access → By person).
  *
  * @return void
  */
 function tbt_access_test_reminder_notice() {
 	$pagenow = $GLOBALS['pagenow'] ?? '';
 
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only.
 	$result = isset( $_GET['tbt_access_test'] ) ? sanitize_key( wp_unslash( $_GET['tbt_access_test'] ) ) : '';
+	$page   = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+	// phpcs:enable
 
-	if ( '' === $result || ! in_array( $pagenow, array( 'user-edit.php', 'profile.php' ), true ) || ! current_user_can( 'manage_options' ) ) {
+	$on_card = 'admin.php' === $pagenow && 'tbt-access' === $page;
+
+	if ( '' === $result || ! ( $on_card || in_array( $pagenow, array( 'user-edit.php', 'profile.php' ), true ) ) || ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
 

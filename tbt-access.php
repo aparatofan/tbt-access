@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TBT Access
  * Description:       One sign-in page and one set of redirects for The Blue Tree, prepaid platform access passes, and course and library access (replaces WooCommerce Memberships). Replaces the theme's legacy login code at runtime.
- * Version:           0.8.0
+ * Version:           0.9.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            TBT
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TBT_ACCESS_VERSION', '0.8.0' );
+define( 'TBT_ACCESS_VERSION', '0.9.0' );
 define( 'TBT_ACCESS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TBT_ACCESS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -20,6 +20,7 @@ require_once TBT_ACCESS_DIR . 'includes/account-screens.php';
 require_once TBT_ACCESS_DIR . 'includes/signup-guard.php';
 require_once TBT_ACCESS_DIR . 'includes/grants.php';
 require_once TBT_ACCESS_DIR . 'includes/courses.php';
+require_once TBT_ACCESS_DIR . 'includes/admin-screens.php';
 require_once TBT_ACCESS_DIR . 'includes/restrict.php';
 require_once TBT_ACCESS_DIR . 'includes/migrate.php';
 require_once TBT_ACCESS_DIR . 'includes/shop.php';
@@ -67,7 +68,7 @@ register_deactivation_hook( __FILE__, 'tbt_access_unschedule_daily' );
  * The theme's functions.php is never edited. Its legacy login code is unhooked
  * at runtime, so deactivating this plugin restores the old behaviour exactly.
  *
- * Not registered with TBT Hub. Its admin screen is Users → TBT Access courses.
+ * Not registered with TBT Hub. Its admin screens are under its own menu "TBT Access" (0.9.0).
  */
 
 /* -------------------------------------------------------------------------
