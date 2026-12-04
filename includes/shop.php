@@ -27,6 +27,14 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/*
+ * Thank-you picture (0.7.9): Media Library attachment shown in the right
+ * column of the order-received screen. Filter: tbt_shop_thanks_image_id.
+ */
+if ( ! defined( 'TBT_SHOP_THANKS_IMAGE' ) ) {
+	define( 'TBT_SHOP_THANKS_IMAGE', 372039 );
+}
+
 /* -------------------------------------------------------------------------
  * T6 — WooCommerce strings in Polish (one array: fix wording here)
  *
@@ -316,7 +324,6 @@ function tbt_shop_text( $key = null ) {
 			'ty_wait_text'      => 'Gdy płatność dotrze, dostęp włączy się sam i dostaniesz e-mail.',
 			'ty_failed'         => 'Płatność nie powiodła się. Spróbuj jeszcze raz.',
 			'ty_pay_again'      => 'Zapłać ponownie',
-			'ty_start'          => 'Zacznij pierwszą lekcję',
 			'ty_account'        => 'Moje konto',
 			'ty_number'         => 'Numer zamówienia',
 			'ty_date'           => 'Data',
@@ -325,10 +332,11 @@ function tbt_shop_text( $key = null ) {
 			'ty_downloads'      => 'Pliki do pobrania',
 			'ty_download_btn'   => 'Pobierz',
 			'ty_unknown'        => 'Dziękujemy. Zamówienie zostało przyjęte.',
-			'ty_next'           => 'Co dalej?',
-			'ty_next_1'         => 'Zaloguj się na The Blue Tree (jeśli konto powstało teraz, dane do logowania są w e-mailu).',
-			'ty_next_2'         => 'W „Moje konto” znajdziesz listę swoich kursów.',
-			'ty_next_3'         => 'Pytania? Napisz na hi@thebluetree.pl.',
+			'ty_newacct_in'     => 'Założyliśmy Ci konto i jesteś już zalogowany. Dane do logowania wysłaliśmy na %s.',
+			'ty_newacct_out'    => 'Założyliśmy Ci konto. Dane do logowania wysłaliśmy na %s.',
+			'ty_course_one'     => 'Twój kurs',
+			'ty_course_many'    => 'Twoje kursy',
+			'ty_course_go'      => 'Przejdź do strony kursu',
 			'contact_email'     => 'hi@thebluetree.pl',
 			'country_pl'        => 'Polska',
 		);
@@ -2103,28 +2111,162 @@ function tbt_shop_order_state( $order ) {
 }
 
 /**
- * The first course in an order (for "Zacznij pierwszą lekcję"): its start
- * (first lesson of a collection course, 0.6.0).
+ * The courses bought in an order (0.7.9): one entry per distinct course key,
+ * in item order.
  *
  * @param WC_Order $order Order.
- * @return string URL or ''.
+ * @return array<int,array{key:string,name:string,url:string,image:string}>
  */
-function tbt_shop_order_course_url( $order ) {
+function tbt_shop_order_courses( WC_Order $order ) {
+	$courses = array();
+
 	foreach ( $order->get_items() as $item ) {
 		if ( ! $item instanceof WC_Order_Item_Product ) {
 			continue;
 		}
 
-		$kind = tbt_shop_product_kind( $item->get_product() );
+		$product = $item->get_product();
+		$kind    = tbt_shop_product_kind( $product );
 
-		if ( 'course' === $kind['type'] ) {
-			$url = tbt_access_course_start_url( $kind['key'] );
-
-			if ( '' !== $url ) {
-				return $url;
-			}
+		if ( 'course' !== $kind['type'] || isset( $courses[ $kind['key'] ] ) ) {
+			continue;
 		}
+
+		$key    = $kind['key'];
+		$record = tbt_access_course( $key );
+		$name   = is_array( $record ) && '' !== (string) ( $record['name'] ?? '' ) ? (string) $record['name'] : $item->get_name();
+		$url    = tbt_access_course_url( $key );
+
+		if ( '' === $url && $product instanceof WC_Product ) {
+			$url = (string) get_permalink( $product->get_id() );
+		}
+
+		$attrs = array(
+			'class'   => 'tbt-shop-thanks-course__img',
+			'alt'     => '',
+			'loading' => 'lazy',
+		);
+		$image = '';
+
+		// A variation without its own picture falls back to the parent's.
+		$image_id = $product instanceof WC_Product ? (int) $product->get_image_id() : 0;
+
+		if ( ! $image_id && $product instanceof WC_Product && $product->get_parent_id() ) {
+			$image_id = (int) get_post_thumbnail_id( $product->get_parent_id() );
+		}
+
+		if ( $image_id > 0 ) {
+			$image = (string) wp_get_attachment_image( $image_id, 'medium_large', false, $attrs );
+		}
+
+		if ( '' === $image ) {
+			$image = tbt_access_course_tile_image( $key, $attrs );
+		}
+
+		$courses[ $key ] = array(
+			'key'   => $key,
+			'name'  => $name,
+			'url'   => $url,
+			'image' => $image,
+		);
 	}
 
-	return '';
+	return array_values( $courses );
+}
+
+/**
+ * The thank-you picture (0.7.9), or '' when the attachment is missing.
+ *
+ * @return string <img> HTML or ''.
+ */
+function tbt_shop_thanks_image() {
+	$id = (int) apply_filters( 'tbt_shop_thanks_image_id', TBT_SHOP_THANKS_IMAGE );
+
+	if ( $id <= 0 ) {
+		return '';
+	}
+
+	return (string) wp_get_attachment_image(
+		$id,
+		'large',
+		false,
+		array(
+			'alt'      => '',
+			'loading'  => 'eager',
+			'decoding' => 'async',
+			'sizes'    => '(max-width: 700px) 100vw, 480px',
+		)
+	);
+}
+
+/* -------------------------------------------------------------------------
+ * 0.7.9 — Remember a new account on the order
+ *
+ * WooCommerce 11.3.1, WC_Checkout::process_checkout(): process_customer()
+ * (wc_create_new_customer() → woocommerce_created_customer, then the auth
+ * cookie) runs before create_order() (woocommerce_checkout_create_order,
+ * then save). Registered at top level: checkout is submitted over AJAX
+ * (wc-ajax=checkout), where is_checkout() is false.
+ * ---------------------------------------------------------------------- */
+
+add_action( 'woocommerce_created_customer', 'tbt_shop_mark_new_customer', 10, 1 );
+add_action( 'woocommerce_checkout_create_order', 'tbt_shop_flag_new_account_order', 10, 2 );
+
+/**
+ * The customer created by this checkout request, or 0.
+ *
+ * @param int|null $set Customer ID to remember (internal).
+ * @return int
+ */
+function tbt_shop_new_customer_id( $set = null ) {
+	static $id = 0;
+
+	if ( null !== $set ) {
+		$id = (int) $set;
+	}
+
+	return $id;
+}
+
+/**
+ * Remember an account created during checkout processing.
+ *
+ * @param int $customer_id New user ID.
+ * @return void
+ */
+function tbt_shop_mark_new_customer( $customer_id ) {
+	if ( did_action( 'woocommerce_before_checkout_process' ) ) {
+		tbt_shop_new_customer_id( (int) $customer_id );
+	}
+}
+
+/**
+ * Flag the order when its customer was created by this checkout. WooCommerce
+ * saves the order right after this hook.
+ *
+ * @param WC_Order $order Order being created.
+ * @param array    $data  Posted data.
+ * @return void
+ */
+function tbt_shop_flag_new_account_order( $order, $data = array() ) {
+	try {
+		$id = tbt_shop_new_customer_id();
+
+		if ( $id > 0 && $order instanceof WC_Order && $id === (int) $order->get_customer_id() ) {
+			$order->update_meta_data( '_tbt_shop_new_account', 'yes' );
+		}
+	} catch ( \Throwable $e ) {
+		tbt_access_log( 'new account flag failed: ' . $e->getMessage() );
+	}
+}
+
+/**
+ * Whether the order's account was created at its checkout (0.7.9). Orders
+ * from before 0.7.9 have no meta: false.
+ *
+ * @param WC_Order $order Order.
+ * @return bool
+ */
+function tbt_shop_order_is_new_account( WC_Order $order ) {
+	return 'yes' === $order->get_meta( '_tbt_shop_new_account' );
 }

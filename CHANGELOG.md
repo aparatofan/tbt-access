@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.9 — 2026-12-04
+
+The "Dziękujemy" screen (order received): a thank-you picture, course rows, no "Co dalej?". One new order meta key (`_tbt_shop_new_account`, additive); no options, tables or renamed keys/files.
+
+- **Right column: thank-you picture** (Media Library attachment 372039, decorative, `alt=""`), for paid and waiting orders, not for failed ones. Change it with the `tbt_shop_thanks_image_id` filter (constant `TBT_SHOP_THANKS_IMAGE`). If the attachment is missing, the order card runs full width.
+- **Course rows under the two cards** (paid orders only): one row per bought course: the product's square featured image (else the course tile image, else the blue square with the white tree), the course name and **Przejdź do strony kursu** → the course page (same target as the "Moje kursy" tile). Heading "Twój kurs", or "Twoje kursy" for 2+.
+- **"Zacznij pierwszą lekcję" removed.** The order card keeps one button: **Moje konto**.
+- **"Co dalej?" removed for everyone.** A buyer whose account was created at this checkout gets one blue line in the order card: "Założyliśmy Ci konto i jesteś już zalogowany. Dane do logowania wysłaliśmy na {e-mail}." (signed out: "Założyliśmy Ci konto. …"). Orders from before 0.7.9 show no line.
+- **New account flag** (`includes/shop.php`): `woocommerce_created_customer` during checkout processing remembers the new user; `woocommerce_checkout_create_order` writes `_tbt_shop_new_account = yes` when that user is the order's customer. Classic (shortcode) checkout only. With the block checkout the line would not show.
+- Removed: texts `ty_start`, `ty_next`, `ty_next_1…3`; helper `tbt_shop_order_course_url()`; CSS `.tbt-shop-next`. New texts: `ty_newacct_in`, `ty_newacct_out`, `ty_course_one`, `ty_course_many`, `ty_course_go`. New CSS block at the end of `assets/tbt-shop.css`.
+- Failed orders and orders without a course (pass, files): unchanged apart from the points above.
+
+After deploy (Mariusz): merge, then LiteSpeed Cache → Toolbox → **Purge All** and Ctrl+F5.
+
 ## 0.7.8 — 2026-11-29
 
 Phones only, CSS only (`assets/tbt-shop.css`).

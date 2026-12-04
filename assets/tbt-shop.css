@@ -1761,19 +1761,6 @@ body.tbt-shop .tbt-shop-downloads li {
 	list-style: none;
 }
 
-body.tbt-shop .tbt-shop-next {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	margin: 10px 0 0 20px !important;
-	list-style: decimal !important;
-}
-
-body.tbt-shop .tbt-shop-next li {
-	padding: 0;
-	list-style: decimal;
-}
-
 body.tbt-shop .tbt-shop-thanks > .tbt-shop-actions {
 	margin-bottom: 22px;
 }
@@ -2594,5 +2581,147 @@ body.tbt-shop.tbt-shop--product div.product .tbt-shop-desc .tbt-course-facts dd 
 		animation: none !important;
 		transform: none;
 		clip-path: none;
+	}
+}
+
+/* --------------------------------------------------------------------------
+   0.7.9 — Thank-you screen: picture on the right, course rows under the
+   cards, new-account line. ("Co dalej?" is gone.)
+   -------------------------------------------------------------------------- */
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-grid--single {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-pic {
+	align-self: start;
+	width: 100%;
+	max-width: 480px;
+	margin: 0;
+	padding: 0;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-pic img {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	height: auto;
+	aspect-ratio: 1 / 1;
+	object-fit: cover;
+	border-radius: 14px;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-newacct {
+	margin: 18px 0 0;
+	padding: 12px 14px;
+	border-radius: 10px;
+	background: var(--tbt-shop-info-bg);
+	color: var(--tbt-shop-ink);
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-newacct strong {
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-courses {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin-top: calc(28px * var(--tbt-step));
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-courses > .tbt-shop-h3 {
+	margin: 0;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course {
+	display: grid;
+	grid-template-columns: 180px minmax(0, 1fr);
+	gap: 24px;
+	align-items: center;
+	padding: 16px;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__media {
+	display: block;
+	position: relative;
+	aspect-ratio: 1 / 1;
+	overflow: hidden;
+	border-radius: 12px;
+	background: var(--tbt-shop-input);
+	text-decoration: none;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__media img.tbt-shop-thanks-course__img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	aspect-ratio: 1 / 1;
+	object-fit: cover;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__media--tree {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: linear-gradient(135deg, #0856C9 0%, #6F9EE2 100%);
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__media img.tbt-shop-thanks-course__tree {
+	width: 48%;
+	height: auto;
+	opacity: .95;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__body {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__title {
+	margin: 0;
+	padding: 0;
+	font-family: var(--tbt-shop-content);
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--tbt-shop-ink);
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__title a {
+	color: inherit;
+	text-decoration: none;
+}
+
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__title a:hover,
+body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__title a:focus-visible {
+	text-decoration: underline;
+}
+
+@container tbtshop (max-width: 700px) {
+	body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-pic {
+		max-width: 360px;
+		margin: 0 auto;
+	}
+
+	body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course {
+		grid-template-columns: 120px minmax(0, 1fr);
+		gap: 16px;
+	}
+
+	body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__title {
+		font-size: 18px;
+	}
+}
+
+@media (max-width: 860px) {
+	body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-pic {
+		margin: 0 auto;
 	}
 }

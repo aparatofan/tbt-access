@@ -1,13 +1,17 @@
 <?php
 /**
- * Thank-you screen (TBT Access 0.5.0, T5). Replaces WooCommerce
- * checkout/thankyou.php (11.2.0); the child-theme copy was retired.
+ * Thank-you screen (TBT Access 0.5.0, T5; reworked in 0.7.9). Replaces
+ * WooCommerce checkout/thankyou.php (11.2.0); the child-theme copy was retired.
  *
- * Paid (processing/completed): "{product} jest już na Twoim koncie", order
- * overview, "Zacznij pierwszą lekcję" (first course; none for passes or
- * files) and "Moje konto", download links when the order has files, then
- * "Co dalej?". Waiting (pending/on-hold and anything else): "Czekamy na
- * potwierdzenie płatności". Failed: red notice and "Zapłać ponownie".
+ * Paid (processing/completed): order card ("{product} jest już na Twoim
+ * koncie", order overview, "Moje konto", download links when the order has
+ * files) and the thank-you picture on the right; under both, one row per
+ * bought course (square product image, name, "Przejdź do strony kursu" to
+ * the course page). Waiting (pending/on-hold and anything else): "Czekamy na
+ * potwierdzenie płatności", same picture, no course rows. A buyer whose
+ * account was created at this checkout (order meta _tbt_shop_new_account)
+ * gets one blue line in the order card. Failed: red notice and "Zapłać
+ * ponownie".
  *
  * Keeps woocommerce_before_thankyou, woocommerce_thankyou_{gateway} and
  * woocommerce_thankyou (gateways print there). WooCommerce's own order
@@ -53,7 +57,11 @@ $tbt_account = wc_get_page_permalink( 'myaccount' );
 
 		<?php else : ?>
 
-			<div class="tbt-shop-grid">
+			<?php
+			$tbt_pic     = tbt_shop_thanks_image();
+			$tbt_courses = 'paid' === $tbt_state ? tbt_shop_order_courses( $order ) : array();
+			?>
+			<div class="tbt-shop-grid<?php echo '' === $tbt_pic ? ' tbt-shop-grid--single' : ''; ?>">
 				<div class="tbt-shop-card tbt-shop-card--featured">
 					<?php if ( 'paid' === $tbt_state ) : ?>
 						<h2 class="tbt-shop-h2">
@@ -83,14 +91,16 @@ $tbt_account = wc_get_page_permalink( 'myaccount' );
 					</dl>
 
 					<div class="tbt-shop-actions">
-						<?php
-						$tbt_start = 'paid' === $tbt_state ? tbt_shop_order_course_url( $order ) : '';
-						if ( '' !== $tbt_start ) :
-							?>
-							<a class="tbt-shop-btn" href="<?php echo esc_url( $tbt_start ); ?>"><?php echo esc_html( tbt_shop_text( 'ty_start' ) ); ?></a>
-						<?php endif; ?>
-						<a class="tbt-shop-btn<?php echo '' !== $tbt_start ? ' tbt-shop-btn--ghost' : ''; ?>" href="<?php echo esc_url( $tbt_account ); ?>"><?php echo esc_html( tbt_shop_text( 'ty_account' ) ); ?></a>
+						<a class="tbt-shop-btn" href="<?php echo esc_url( $tbt_account ); ?>"><?php echo esc_html( tbt_shop_text( 'ty_account' ) ); ?></a>
 					</div>
+
+					<?php
+					if ( tbt_shop_order_is_new_account( $order ) ) :
+						$tbt_signed_in = is_user_logged_in() && get_current_user_id() === (int) $order->get_customer_id();
+						$tbt_email     = '<strong>' . esc_html( $order->get_billing_email() ) . '</strong>';
+						?>
+						<p class="tbt-shop-thanks-newacct"><?php echo sprintf( esc_html( tbt_shop_text( $tbt_signed_in ? 'ty_newacct_in' : 'ty_newacct_out' ) ), $tbt_email ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts. ?></p>
+					<?php endif; ?>
 
 					<?php
 					$tbt_downloads = 'paid' === $tbt_state ? $order->get_downloadable_items() : array();
@@ -110,23 +120,31 @@ $tbt_account = wc_get_page_permalink( 'myaccount' );
 					<?php endif; ?>
 				</div>
 
-				<?php if ( 'paid' === $tbt_state ) : ?>
-					<div class="tbt-shop-card">
-						<h2 class="tbt-shop-h3"><?php echo esc_html( tbt_shop_text( 'ty_next' ) ); ?></h2>
-						<ol class="tbt-shop-next">
-							<li><?php echo esc_html( tbt_shop_text( 'ty_next_1' ) ); ?></li>
-							<li><?php echo esc_html( tbt_shop_text( 'ty_next_2' ) ); ?></li>
-							<li>
-								<?php
-								$tbt_mail = tbt_shop_text( 'contact_email' );
-								$tbt_next = esc_html( tbt_shop_text( 'ty_next_3' ) );
-								echo '' !== $tbt_mail ? str_replace( esc_html( $tbt_mail ), '<a href="mailto:' . esc_attr( antispambot( $tbt_mail ) ) . '">' . esc_html( antispambot( $tbt_mail ) ) . '</a>', $tbt_next ) : $tbt_next; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts.
-								?>
-							</li>
-						</ol>
-					</div>
+				<?php if ( '' !== $tbt_pic ) : ?>
+					<figure class="tbt-shop-thanks-pic"><?php echo $tbt_pic; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image(). ?></figure>
 				<?php endif; ?>
 			</div>
+
+			<?php if ( $tbt_courses ) : ?>
+				<section class="tbt-shop-thanks-courses" aria-label="<?php echo esc_attr( tbt_shop_text( 'ty_course_many' ) ); ?>">
+					<h2 class="tbt-shop-h3"><?php echo esc_html( tbt_shop_text( count( $tbt_courses ) > 1 ? 'ty_course_many' : 'ty_course_one' ) ); ?></h2>
+					<?php foreach ( $tbt_courses as $tbt_course ) : ?>
+						<article class="tbt-shop-card tbt-shop-thanks-course">
+							<a class="tbt-shop-thanks-course__media<?php echo '' === $tbt_course['image'] ? ' tbt-shop-thanks-course__media--tree' : ''; ?>" href="<?php echo esc_url( $tbt_course['url'] ); ?>" tabindex="-1" aria-hidden="true">
+								<?php if ( '' !== $tbt_course['image'] ) : ?>
+									<?php echo wp_kses_post( $tbt_course['image'] ); ?>
+								<?php else : ?>
+									<img class="tbt-shop-thanks-course__tree" src="<?php echo esc_url( TBT_ACCESS_URL . 'assets/tbt-tree-white.svg' ); ?>" alt="" loading="lazy">
+								<?php endif; ?>
+							</a>
+							<div class="tbt-shop-thanks-course__body">
+								<h3 class="tbt-shop-thanks-course__title"><a href="<?php echo esc_url( $tbt_course['url'] ); ?>"><?php echo esc_html( $tbt_course['name'] ); ?></a></h3>
+								<a class="tbt-shop-btn" href="<?php echo esc_url( $tbt_course['url'] ); ?>"><?php echo esc_html( tbt_shop_text( 'ty_course_go' ) ); ?></a>
+							</div>
+						</article>
+					<?php endforeach; ?>
+				</section>
+			<?php endif; ?>
 
 		<?php endif; ?>
 
