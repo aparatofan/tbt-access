@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 — 2026-12-04
+
+The `/shop/` page and the top menu move from Code Snippets into the plugin; a discount code box on the checkout. Additive data only: product meta `_tbt_shop_card_text`, `_tbt_shop_card_acc`, `_tbt_shop_card_acc_dark`, `_tbt_shop_card_acc_soft`; option `tbt_access_shop_cards_seeded`. No tables, no renamed keys or files.
+
+- **`/shop/` page** (`includes/shop-page.php`, `assets/tbt-shop-page.css`, both new): ported line for line from snippet 23 "TBT – nowy sklep (/shop/)". Same HTML, `.tbs-*` classes, texts, animations and card order (Menu order, then date). The inline `<style>` block moved verbatim to `tbt-shop-page.css`, loaded only on the shop page. Fonts use the shop's `tbt-shop-fonts` handle (one request). "Masz ten kurs" uses `tbt_shop_holds_product()`, then the old `wc_customer_bought_product()` fallback. If the page fails, the default WooCommerce archive shows and the error is logged.
+- **Card text and colours are product fields**: new box **TBT shop card** on Product data → General, for every product: *Shop card text*, *Card accent*, *Card accent (dark)*, *Card accent (soft)* (`#rrggbb`, stored upper-case; invalid = empty + admin notice). Empty text = first two sentences of the short description; empty accent = `--tbt-course-accent` in the description, else `#0859C6`; empty dark = the accent; empty soft = `#F2F7FE`. One-time seed for products 371322, 371354 and 371389 with the snippet's values (empty fields only).
+- **Top menu** (`includes/menu.php`, new): ported as is from snippet 25 "TBT – menu główne wg zalogowania i sklepu" (`wp_nav_menu_objects` 20, `primary-menu` only). Guests: Kursy, Sklep, LOGOWANIE. Signed in: the groups, Courses with only the courses they hold (editors see all), Teacher/Student Tools, Log Out; no Sklep. Shop, product, cart, checkout: no Learn English / General Interest / Personal Development. On any error the menu is left unfiltered.
+- **Safe switch-over:** while snippet 23 (`tbt_sklep_render()`) or 25 (`tbt_menu_ma_kurs()`) still runs, the plugin's shop page or menu filter stays off. Admins see a notice naming each snippet still active (read from Code Snippets' own record, since snippets don't run in wp-admin).
+- **Product pages: no image zoom or full-screen viewer** (from snippet 22; `includes/shop.php`, `after_setup_theme` 100).
+- **Checkout: "Masz kod rabatowy?"** in the "Twoje zamówienie" card, under the order list, above "Płatność". Same look and texts as the cart's box. "Użyj" or Enter checks the code (Enter never places the order); the message shows in the box (red/green); a valid code clears the field, refreshes the totals and closes the box. The request sends the billing e-mail, as WooCommerce's own form does. Removing a code: the existing [Usuń] link. The cart box is unchanged. New texts `co_coupon_empty`, `co_coupon_fail`; new CSS block at the end of `assets/tbt-shop.css`.
+- **"Kursy" breadcrumb on product pages** (`tbt_shop_courses_url()`) now leads to `/shop/` (falls back to the "Kursy" category, then home).
+
+After deploy (Mariusz): merge; in **Snippets** deactivate 23 "TBT – nowy sklep (/shop/)", 25 "TBT – menu główne wg zalogowania i sklepu" and 22 "TBT – produkt: bez lupy na obrazku" (don't delete them for a week); then LiteSpeed Cache → Toolbox → **Purge All** and Ctrl+F5.
+
 ## 0.7.9 — 2026-12-04
 
 The "Dziękujemy" screen (order received): a thank-you picture, course rows, no "Co dalej?". One new order meta key (`_tbt_shop_new_account`, additive); no options, tables or renamed keys/files.

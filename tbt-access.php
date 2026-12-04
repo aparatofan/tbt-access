@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TBT Access
  * Description:       One sign-in page and one set of redirects for The Blue Tree, prepaid platform access passes, and course and library access (replaces WooCommerce Memberships). Replaces the theme's legacy login code at runtime.
- * Version:           0.7.9
+ * Version:           0.8.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            TBT
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TBT_ACCESS_VERSION', '0.7.9' );
+define( 'TBT_ACCESS_VERSION', '0.8.0' );
 define( 'TBT_ACCESS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TBT_ACCESS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -23,6 +23,8 @@ require_once TBT_ACCESS_DIR . 'includes/courses.php';
 require_once TBT_ACCESS_DIR . 'includes/restrict.php';
 require_once TBT_ACCESS_DIR . 'includes/migrate.php';
 require_once TBT_ACCESS_DIR . 'includes/shop.php';
+require_once TBT_ACCESS_DIR . 'includes/shop-page.php';
+require_once TBT_ACCESS_DIR . 'includes/menu.php';
 require_once TBT_ACCESS_DIR . 'includes/account.php';
 
 // Daily reminder event (includes/grants.php). Also self-healed on init,

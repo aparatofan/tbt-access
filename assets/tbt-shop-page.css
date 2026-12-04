@@ -1,0 +1,72 @@
+/*
+ * TBT Access: the /shop/ page (includes/shop-page.php).
+ *
+ * Moved verbatim from Code Snippet 23 "TBT – nowy sklep (/shop/)" (its inline
+ * <style> block). Classes keep the .tbs prefix; per-card colours come in as
+ * --acc / --accd / --accs on each card.
+ */
+.tbs{background:#fff;color:#14233B;font-family:Roboto,Arial,sans-serif}
+.tbs *{box-sizing:border-box}
+.tbs h1,.tbs h2,.tbs h3,.tbs p,.tbs ol,.tbs dl,.tbs dd{margin:0;padding:0}
+.tbs a{text-decoration:none}
+.tbs h2,.tbs h3{font-family:Roboto,Arial,sans-serif;text-transform:none;letter-spacing:normal}
+.tbs-wrap{max-width:1180px;margin:0 auto;padding:28px 24px 80px}
+.tbs-crumbs{font-size:14px;color:#56657A;margin-bottom:36px}.tbs-crumbs a{color:#56657A}.tbs-crumbs a:hover{color:#0859C6}
+.tbs-head{display:flex;flex-wrap:wrap;gap:32px 56px;align-items:flex-end;margin-bottom:40px}
+.tbs-head__main{flex:999 1 520px;min-width:0}
+.tbs-eyebrow{font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#B4472E;margin-bottom:10px!important}
+.tbs h1{font-family:"Roboto Mono",monospace;font-weight:700;font-size:clamp(30px,4.2vw,50px);line-height:1.18;letter-spacing:.01em;text-transform:uppercase;color:#0859C6;text-wrap:balance}
+.tbs-line{display:block;height:6px;width:100%;max-width:560px;margin-top:18px;border-radius:3px;background:linear-gradient(90deg,#0859C6 0%,#0859C6 30%,#C8553D 55%,#66866C 78%,#B17A38 100%);animation:tbsDraw 1.6s .3s cubic-bezier(.3,.6,.2,1) both}
+.tbs-lead{margin-top:24px!important;max-width:640px;font-family:"Roboto Slab",Georgia,serif;font-weight:300;font-size:19px;line-height:1.7}
+.tbs-lead strong{color:#0859C6;font-weight:700}.tbs-lead strong.tbs-hot{color:#B4472E}
+.tbs-facts{flex:1 1 340px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 28px}
+.tbs-fact{position:relative;padding:2px 0 2px 19px}
+.tbs-fact::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:3px;background:linear-gradient(180deg,#0859C6,var(--acc));transform-origin:top;animation:tbsGrow .9s cubic-bezier(.3,.6,.2,1) both;animation-delay:var(--d)}
+.tbs-fact dt{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--accd)}
+.tbs-fact dd{margin-top:4px!important;font-family:"Roboto Slab",Georgia,serif;font-size:19px}
+.tbs-cats{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:18px 0;border-top:1px solid #DCE8F8;border-bottom:1px solid #DCE8F8;margin-bottom:36px}
+.tbs-cat{font:700 14px Roboto,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:11px 22px;color:#fff;background:#0859C6;border:1px solid #0859C6}
+.tbs-cat--soon{color:#56657A;background:#fff;border:1px dashed #B9C6D8}
+.tbs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px;margin-bottom:80px}
+.tbs-card{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid #DCE8F8;border-radius:18px;overflow:hidden;animation:tbsUp .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d);transition:transform .3s,box-shadow .3s}
+.tbs-card:hover{transform:translateY(-6px);box-shadow:0 26px 48px -26px rgba(8,89,198,.55)}
+.tbs-card::before{content:"";position:absolute;z-index:2;left:0;top:0;height:5px;width:100%;background:linear-gradient(90deg,#0859C6,var(--acc));transform-origin:left;animation:tbsBar 1.1s cubic-bezier(.3,.6,.2,1) both;animation-delay:calc(var(--d) + .35s)}
+.tbs-card__img{display:block;aspect-ratio:16/10;overflow:hidden;background:var(--accs)}
+.tbs-card__img img{display:block;width:100%;height:100%;object-fit:cover;animation:tbsZoom 2.4s cubic-bezier(.2,.7,.2,1) both;transition:transform .6s}
+.tbs-card:hover .tbs-card__img img{transform:scale(1.04)}
+.tbs-card__body{display:flex;flex-direction:column;gap:14px;padding:24px 24px 26px;flex:1}
+.tbs-card__eyebrow{font-family:"Roboto Mono",monospace;font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--accd)}
+.tbs-card h2{font-size:24px;font-weight:700;line-height:1.25;color:#0859C6;text-wrap:balance}
+.tbs-card h2 a{color:inherit}.tbs-card h2 a:hover{color:var(--accd)}
+.tbs-card__text{font-family:"Roboto Slab",Georgia,serif;font-weight:300;font-size:16px;line-height:1.65}
+.tbs-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tbs-chip{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0859C6;background:#F2F7FE;border-radius:8px;padding:6px 10px}
+.tbs-card__foot{margin-top:auto;padding-top:18px;border-top:1px solid #DCE8F8;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.tbs-price{line-height:1.2}.tbs-price b{display:block;font-family:"Roboto Slab",Georgia,serif;font-weight:400;font-size:28px;color:#14233B}.tbs-price span{font-size:13px;color:#56657A}
+.tbs-owned{font-size:14px;font-weight:700;color:#16803C}
+.tbs-btns{display:flex;gap:8px;flex-wrap:wrap}
+.tbs-btn{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:11px 18px;line-height:1.3;transition:background .25s,color .25s,border-color .25s,transform .25s}
+.tbs-btn--ghost{color:#0859C6!important;border:1px solid #0859C6}
+.tbs-btn--ghost:hover{background:var(--acc);border-color:var(--acc);color:#fff!important;transform:translateX(4px)}
+.tbs-btn--solid{color:#fff!important;background:#0859C6;border:1px solid #0859C6}
+.tbs-btn--solid:hover{background:var(--accd);border-color:var(--accd)}
+.tbs-how{margin-bottom:72px}
+.tbs-how h2{font-size:30px;font-weight:700;color:#0859C6;margin:0 0 28px!important}
+.tbs-steps{list-style:none!important;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}
+.tbs-step{position:relative;overflow:hidden;background:#F2F7FE;border-radius:16px;padding:28px 24px 24px;list-style:none}
+.tbs-step::before{content:"";position:absolute;left:0;top:0;height:5px;width:100%;background:linear-gradient(90deg,#0859C6,#C8553D 40%,#66866C 70%,#B17A38);transform-origin:left;animation:tbsBar 1.2s .9s cubic-bezier(.3,.6,.2,1) both}
+.tbs-step__no{font-family:"Roboto Mono",monospace;font-size:13px;font-weight:700;letter-spacing:.15em}
+.tbs-step h3{font-size:20px;font-weight:700;color:#0859C6;margin:8px 0!important;padding:0}
+.tbs-step p{font-family:"Roboto Slab",Georgia,serif;font-weight:300;font-size:16px;line-height:1.65}
+.tbs-q{display:flex;flex-wrap:wrap;gap:20px 48px;align-items:center;justify-content:space-between;border:1px solid #DCE8F8;border-radius:18px;padding:30px 32px}
+.tbs-q h2{font-size:22px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0859C6;margin-bottom:6px!important}
+.tbs-q__lead{font-family:"Roboto Slab",Georgia,serif;font-weight:300;font-size:17px;line-height:1.6}
+.tbs-q__contact{flex:1 1 320px;font-size:16px;line-height:1.8}.tbs-q__contact a{font-weight:700;color:#0859C6}.tbs-q__contact span{color:#56657A}
+.tbs-empty{font-family:"Roboto Slab",Georgia,serif;font-size:18px;padding:40px 0}
+@keyframes tbsDraw{from{clip-path:inset(0 100% 0 0 round 3px)}to{clip-path:inset(0 0 0 0 round 3px)}}
+@keyframes tbsBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes tbsGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes tbsUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes tbsZoom{from{transform:scale(1.08)}to{transform:scale(1)}}
+@media (max-width:600px){.tbs-wrap{padding:20px 18px 60px}.tbs-crumbs{margin-bottom:24px}.tbs-lead{font-size:18px;line-height:1.55}.tbs-facts{gap:18px 20px}.tbs-fact dd{font-size:17px}.tbs-card__text,.tbs-step p{font-size:16px;line-height:1.5}.tbs-how h2{font-size:26px}.tbs-q{padding:24px 22px}}
+@media (prefers-reduced-motion:reduce){.tbs *,.tbs *::before{animation:none!important;transition:none!important}}

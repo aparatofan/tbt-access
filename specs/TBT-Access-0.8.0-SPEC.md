@@ -150,3 +150,15 @@ Stop and report. **Hard stop** if 0.1 shows the snippet detection can't work rel
 11. Narrow window (≤ 700 px): `/shop/` cards in one column, the checkout code box fits the card; nothing overflows.
 
 **Rollback:** reactivate snippets 22, 23 and 25 — the plugin steps aside again (decision 3).
+
+---
+
+## Decisions after Phase 0 (4 Dec 2026)
+
+CC's Phase 0 report: `specs/TBT-Access-0.8.0-PHASE0.md` on branch `claude/lucid-dijkstra-sf99sa`.
+
+1. **Snippet export:** Mariusz sends the Code Snippets `.json` export of 22, 23 and 25 (Phase 0.0). Until it arrives, CC builds S4 (zoom/lightbox) and S5 (checkout coupon) on the same branch; S1–S3 follow once the export is in.
+2. **Admin notice reads Code Snippets' own record** (snippets 23 and 25: active or not, name), not `function_exists()`, because snippets don't run in wp-admin. If that read fails, show no notice. The front-end switch-over (decision 3) keeps using `function_exists()`, which works there (snippets load on `plugins_loaded` 1).
+3. **`tbt_shop_courses_url()` → `/shop/`** (`wc_get_page_permalink( 'shop' )`), so the "Kursy" link on product pages leads to the designed shop page instead of the old category archive.
+4. **Card fields in a second box** ("TBT shop card") shown on all products, with its own save step; the colour fields are text inputs (`#rrggbb` or empty = fallback).
+5. Accepted from the report: Teacher Tools / Student tools are real TOP_MAIN items — the menu filter removes only what snippet 25 removes; the checkout coupon request also sends the billing email (as WooCommerce's own form does); the checkout field gets its own copy of the cart input's style rule.
