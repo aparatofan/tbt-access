@@ -1093,7 +1093,8 @@ body.tbt-shop .tbt-shop-coupon__row {
 	margin-top: 8px;
 }
 
-body.tbt-shop .tbt-shop-coupon__row #coupon_code {
+body.tbt-shop .tbt-shop-coupon__row #coupon_code,
+body.tbt-shop .tbt-shop-coupon__row #tbt-checkout-coupon {
 	flex: 1 1 160px;
 	width: auto !important;
 }
@@ -2724,4 +2725,40 @@ body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-course__title a:focus-visible {
 	body.tbt-shop .tbt-shop-frame .tbt-shop-thanks-pic {
 		margin: 0 auto;
 	}
+}
+
+/* 0.8.0: "Masz kod rabatowy?" in the checkout order card (includes/shop.php,
+   tbt_shop_checkout_coupon()). Reuses the cart's .tbt-shop-coupon rules. */
+
+body.tbt-shop .tbt-shop-coupon--checkout {
+	margin: 2px 0 0;
+	padding-top: 16px;
+	border-top: 1px solid var(--tbt-shop-border);
+}
+
+body.tbt-shop .tbt-shop-coupon--checkout .tbt-shop-coupon__row {
+	min-width: 0;
+}
+
+body.tbt-shop .tbt-shop-coupon--checkout .tbt-shop-coupon__row .button[disabled] {
+	opacity: .6;
+	cursor: wait;
+}
+
+body.tbt-shop .tbt-shop-coupon__msg:empty {
+	display: none;
+}
+
+body.tbt-shop .tbt-shop-coupon__msg {
+	margin: 6px 0 0;
+	font-size: var(--tbt-fs-small);
+	line-height: 1.45;
+}
+
+body.tbt-shop .tbt-shop-coupon__note.is-err {
+	color: var(--tbt-shop-error);
+}
+
+body.tbt-shop .tbt-shop-coupon__note.is-ok {
+	color: var(--tbt-shop-ok);
 }

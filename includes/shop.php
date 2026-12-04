@@ -313,6 +313,8 @@ function tbt_shop_text( $key = null ) {
 			'co_account'        => 'Konto',
 			'co_order'          => 'Twoje zamówienie',
 			'co_payment'        => 'Płatność',
+			'co_coupon_empty'   => 'Wpisz kod rabatowy.',
+			'co_coupon_fail'    => 'Nie udało się sprawdzić kodu. Spróbuj jeszcze raz.',
 			'co_no_methods'     => 'Płatności online są chwilowo niedostępne. Napisz do nas: hi@thebluetree.pl.',
 			'co_email_exists'   => 'Masz już konto z tym adresem e-mail. <a>Zaloguj się</a>, a zamówienie dopiszemy do Twojego konta.',
 			'ty_title'          => 'Dziękujemy!',
@@ -603,6 +605,19 @@ function tbt_shop_plural( $n, $one, $few, $many ) {
  * T7b — Child-theme hooks taken over (D4, D5)
  * ---------------------------------------------------------------------- */
 
+add_action( 'after_setup_theme', 'tbt_shop_no_gallery_zoom', 100 );
+
+/**
+ * Product pages: no full-screen image viewer and no hover zoom (0.8.0, S4;
+ * from Code Snippet 22). The magnifier covered the KURS label.
+ *
+ * @return void
+ */
+function tbt_shop_no_gallery_zoom() {
+	remove_theme_support( 'wc-product-gallery-lightbox' );
+	remove_theme_support( 'wc-product-gallery-zoom' );
+}
+
 add_action( 'after_setup_theme', 'tbt_shop_unhook_theme', 99 );
 add_action( 'init', 'tbt_shop_unhook_theme', 99 );
 
@@ -887,21 +902,25 @@ function tbt_shop_try_url() {
 }
 
 /**
- * The "Kursy" product category archive, else home.
+ * The shop page (/shop/, 0.8.0), else the "Kursy" product category archive,
+ * else home.
  *
  * @return string
  */
 function tbt_shop_courses_url() {
-	$url = '';
-	$term = get_term_by( 'slug', 'kursy', 'product_cat' );
+	$url = wc_get_page_id( 'shop' ) > 0 ? (string) wc_get_page_permalink( 'shop' ) : '';
 
-	if ( ! $term instanceof WP_Term ) {
-		$term = get_term_by( 'name', 'Kursy', 'product_cat' );
-	}
+	if ( '' === $url ) {
+		$term = get_term_by( 'slug', 'kursy', 'product_cat' );
 
-	if ( $term instanceof WP_Term ) {
-		$link = get_term_link( $term );
-		$url  = is_string( $link ) ? $link : '';
+		if ( ! $term instanceof WP_Term ) {
+			$term = get_term_by( 'name', 'Kursy', 'product_cat' );
+		}
+
+		if ( $term instanceof WP_Term ) {
+			$link = get_term_link( $term );
+			$url  = is_string( $link ) ? $link : '';
+		}
 	}
 
 	return (string) apply_filters( 'tbt_shop_courses_url', '' !== $url ? $url : home_url( '/' ) );
@@ -994,6 +1013,16 @@ function tbt_shop_body_class( $classes ) {
 add_action( 'wp_enqueue_scripts', 'tbt_shop_enqueue', 99 );
 
 /**
+ * The shop's Google Fonts request (also used by the /shop/ page, under the
+ * same handle tbt-shop-fonts, so a page never asks twice).
+ *
+ * @return string
+ */
+function tbt_shop_fonts_url() {
+	return 'https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&family=Roboto+Mono:wght@500;700&family=Roboto+Slab:wght@300;400;700&display=swap';
+}
+
+/**
  * Fonts, tbt-shop.css, TBT Hub's tree (in the head, as on the locked screen)
  * and a few lines of JS for the cart coupon box.
  *
@@ -1008,7 +1037,7 @@ function tbt_shop_enqueue() {
 
 	wp_enqueue_style(
 		'tbt-shop-fonts',
-		'https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&family=Roboto+Mono:wght@500;700&family=Roboto+Slab:wght@300;400;700&display=swap',
+		tbt_shop_fonts_url(),
 		array(),
 		null // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Google Fonts URL must stay exact.
 	);
@@ -1028,6 +1057,10 @@ function tbt_shop_enqueue() {
 			'wc-cart',
 			'jQuery(function($){var o=false;$(document.body).on("click","details.tbt-shop-coupon > summary",function(){o=!$(this).parent().prop("open");});$(document.body).on("updated_wc_div applied_coupon errored_coupon",function(){if(o||$(".tbt-shop-coupon .coupon-error-notice").length){$("details.tbt-shop-coupon").prop("open",true);}});$(document.body).on("applied_coupon",function(e,c){if(!$(".tbt-shop-coupon .coupon-error-notice").length){o=false;}});});'
 		);
+	}
+
+	if ( 'checkout' === $screen && wp_script_is( 'wc-checkout', 'registered' ) && wc_coupons_enabled() ) {
+		wp_add_inline_script( 'wc-checkout', tbt_shop_checkout_coupon_js() );
 	}
 }
 
@@ -1275,6 +1308,7 @@ function tbt_shop_setup_hooks() {
 		add_action( 'woocommerce_before_checkout_form', 'tbt_shop_checkout_steps', 5 );
 		add_action( 'woocommerce_before_checkout_form', 'tbt_shop_checkout_login_notice', 15 );
 		add_action( 'woocommerce_checkout_order_review', 'tbt_shop_order_heading', 5 );
+		add_action( 'woocommerce_checkout_order_review', 'tbt_shop_checkout_coupon', 12 );
 		add_action( 'woocommerce_checkout_order_review', 'tbt_shop_payment_heading', 15 );
 
 		// D1: the 0.3.0 note ("Kurs jest przypisany do konta…") is replaced by
@@ -1915,6 +1949,77 @@ function tbt_shop_checkout_login_notice() {
  */
 function tbt_shop_order_heading() {
 	echo '<h2 class="tbt-shop-h3 tbt-shop-order-heading">' . esc_html( tbt_shop_text( 'co_order' ) ) . '</h2>';
+}
+
+/**
+ * "Masz kod rabatowy?" in the order card (0.8.0, S5): under the order table,
+ * above "Płatność". Outside the table, so update_checkout doesn't re-render
+ * (and close) it. The input has no name, so it isn't sent with the order;
+ * the inline script on wc-checkout applies the code.
+ *
+ * @return void
+ */
+function tbt_shop_checkout_coupon() {
+	if ( ! wc_coupons_enabled() ) {
+		return;
+	}
+	?>
+	<details class="tbt-shop-coupon tbt-shop-coupon--checkout">
+		<summary><?php echo esc_html( tbt_shop_text( 'cart_coupon' ) ); ?></summary>
+		<div class="tbt-shop-coupon__row">
+			<label for="tbt-checkout-coupon" class="tbt-shop-sr"><?php echo esc_html( tbt_shop_text( 'cart_coupon_ph' ) ); ?></label>
+			<input type="text" id="tbt-checkout-coupon" class="input-text" placeholder="<?php echo esc_attr( tbt_shop_text( 'cart_coupon_ph' ) ); ?>" autocomplete="off">
+			<button type="button" class="button tbt-shop-btn tbt-shop-btn--ghost tbt-shop-coupon__apply"><?php echo esc_html( tbt_shop_text( 'cart_coupon_btn' ) ); ?></button>
+		</div>
+		<div class="tbt-shop-coupon__msg" role="status" aria-live="polite"></div>
+	</details>
+	<?php
+}
+
+/**
+ * Inline script for the checkout code box.
+ *
+ * "Użyj" or Enter in the field (Enter must not place the order) posts to
+ * wc-ajax=apply_coupon with the billing e-mail, as WooCommerce's own form
+ * does. The HTML notices go into the box. On success the field clears,
+ * WooCommerce's events fire, and the box closes once the totals are back
+ * (updated_checkout). On error the box stays open with the message.
+ * Removing a code is WooCommerce's own [Usuń] link in the order table.
+ *
+ * @return string
+ */
+function tbt_shop_checkout_coupon_js() {
+	$empty = wp_json_encode( esc_html( tbt_shop_text( 'co_coupon_empty' ) ) );
+	$fail  = wp_json_encode( esc_html( tbt_shop_text( 'co_coupon_fail' ) ) );
+
+	return 'jQuery(function($){'
+		. 'if(typeof wc_checkout_params==="undefined"){return;}'
+		. 'var busy=false,closeNext=false;'
+		. 'function box(){return $("details.tbt-shop-coupon--checkout");}'
+		. 'function say(html,ok){box().find(".tbt-shop-coupon__msg").html(html?"<span class=\"tbt-shop-coupon__note "+(ok?"is-ok":"is-err")+"\">"+html+"</span>":"");}'
+		. 'function apply(){'
+		. 'if(busy){return;}'
+		. 'var $b=box(),$i=$b.find("#tbt-checkout-coupon"),code=$.trim($i.val());'
+		. 'if(!code){say(' . $empty . ',false);$i.trigger("focus");return;}'
+		. 'busy=true;say("",false);$b.find(".tbt-shop-coupon__apply").prop("disabled",true);'
+		. '$.ajax({type:"POST",url:wc_checkout_params.wc_ajax_url.toString().replace("%%endpoint%%","apply_coupon"),'
+		. 'data:{security:wc_checkout_params.apply_coupon_nonce,coupon_code:code,billing_email:$("form.checkout").find("input[name=\"billing_email\"]").val()},'
+		. 'dataType:"html"'
+		. '}).done(function(r){'
+		. 'r=r||"";var bad=r.indexOf("woocommerce-error")!==-1||r.indexOf("is-error")!==-1;'
+		. 'var text=$.trim($("<div>").html(r).text());'
+		. 'say(text?$("<div>").text(text).html():"",!bad);'
+		. 'if(bad){$(document.body).trigger("errored_coupon_in_checkout",[code,r]);$i.trigger("focus");}'
+		. 'else{$i.val("");closeNext=true;}'
+		. '$(document.body).trigger("applied_coupon_in_checkout",[code]);'
+		. '$(document.body).trigger("update_checkout",{update_shipping_method:false});'
+		. '}).fail(function(){say(' . $fail . ',false);'
+		. '}).always(function(){busy=false;box().find(".tbt-shop-coupon__apply").prop("disabled",false);});'
+		. '}'
+		. '$(document.body).on("click",".tbt-shop-coupon__apply",function(e){e.preventDefault();apply();});'
+		. '$(document.body).on("keydown","#tbt-checkout-coupon",function(e){if(e.key==="Enter"||e.keyCode===13){e.preventDefault();apply();}});'
+		. '$(document.body).on("updated_checkout",function(){if(closeNext){closeNext=false;box().prop("open",false);setTimeout(function(){say("",true);},0);}});'
+		. '});';
 }
 
 /**
